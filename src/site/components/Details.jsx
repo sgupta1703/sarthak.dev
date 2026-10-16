@@ -4,14 +4,15 @@ import { useSite } from '../context';
 import ParticleImage from './ParticleImage';
 import { PRODUCT_FRAME } from '../morph/productFrame';
 import { EASE } from '../easing';
+import { EDUCATION, PROFILE } from '../data';
 
 
 // These anchors let the shared cloud form and leave the actual images.
 export function PixelPortrait() {
   return (
     <figure className="pixel-portrait">
-      <ParticleImage imageId="about" src="/image.jpeg" alt="Sarthak Gupta" width={640} height={800} />
-      <figcaption><span className="portrait-caption-dot" />Sarthak Gupta <span>University of Florida</span></figcaption>
+      <ParticleImage imageId="about" src="/image.jpeg" alt={PROFILE.name} width={640} height={800} />
+      <figcaption><span className="portrait-caption-dot" />{PROFILE.name} <span>{EDUCATION.school}</span></figcaption>
     </figure>
   );
 }

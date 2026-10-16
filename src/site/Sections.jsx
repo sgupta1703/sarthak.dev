@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useSite, useIndex } from './context';
 import { Pinned } from './Chrome';
-import { AWARDS, CERTS, EXPERIENCE, PROFILE, PROJECTS } from './data';
+import { ABOUT, AWARDS, CERTS, CONTACT, EDUCATION, EXPERIENCE, PROFILE, PROJECTS } from './data';
 import { BlurText, NumberTicker, Rich } from './components/Text';
 import { SpotlightCard } from './components/Widgets';
 import { PixelPortrait, ProductPreview, ProjectLens, Underline, Workflow } from './components/Details';
@@ -11,6 +11,7 @@ import SkillIndex from './components/SkillIndex';
 import ScrollExpand from './components/ScrollExpand';
 import ResumeViewer from './components/ResumeViewer';
 import BrandIcon from './components/BrandIcon';
+import View3DButton from '../three/View3DButton';
 import { EASE } from './easing';
 
 
@@ -41,10 +42,11 @@ export function Hero() {
           transition={{ duration: 0.65, delay: 0.35, ease: EASE }}
         >
           <p className="hero-line">{PROFILE.headline}</p>
-          <p className="hero-meta">B.S./M.S. Computer Science · University of Florida · {PROFILE.location}</p>
+          <p className="hero-meta">{EDUCATION.degree} · {EDUCATION.school} · {PROFILE.location}</p>
           <div className="hero-actions">
             <Magnetic className="btn btn-primary" onClick={() => goTo(EXPERIENCE[0].id)}><RollText>See the work</RollText><span aria-hidden="true">↗</span></Magnetic>
             <Magnetic as="a" href="#resume" className="btn btn-ghost border-sweep"><RollText>Résumé</RollText></Magnetic>
+            <View3DButton variant="hero" />
           </div>
         </motion.div>
       </Pinned>
@@ -63,18 +65,12 @@ export function About() {
         <Pinned index={i} className="sec-copy">
           <Kicker>About</Kicker>
           <h2 className="h-section"><BlurText text="Dreamer. Thinker. Builder." /></h2>
-          <p className="lead">
-            I’m a junior at the University of Florida in the combined B.S./M.S. Computer Science program, with a minor in Economics.
-          </p>
-          <p className="body">
-            I build AI that has to hold up outside a notebook: on-device pipelines on Snapdragon at Qualcomm, LLM agents for wireless
-            research at UF’s EdgeAI Lab, generative video on a supercomputer for the U.S. Air Force, and robotics software at UF’s
-            Machine Intelligence Lab. I also co-founded Lingua, an AI-powered LMS that’s live in Florida schools.
-          </p>
-          <p className="body">When I’m not building, you’ll find me on the tennis or pickleball court.</p>
+          <p className="lead">{ABOUT.lead}</p>
+          <p className="body">{ABOUT.body}</p>
+          <p className="body">{ABOUT.offClock}</p>
           <dl className="facts">
             <div><dt>Based in</dt><dd>{PROFILE.location}</dd></div>
-            <div><dt>Studying</dt><dd>B.S./M.S. CS, UF</dd></div>
+            <div><dt>Studying</dt><dd>{EDUCATION.degreeShort}</dd></div>
           </dl>
         </Pinned>
         <PixelPortrait />
@@ -290,8 +286,8 @@ export function Contact() {
   return (
     <section id="contact" ref={register(i)} className="sec sec-contact">
       <Pinned index={i} className="contact-inner">
-        <h2 className="h-section"><BlurText text="Let’s build something together." /></h2>
-        <p className="lead contact-sub">Open to collaborations and interesting projects.</p>
+        <h2 className="h-section"><BlurText text={CONTACT.title} /></h2>
+        <p className="lead contact-sub">{CONTACT.blurb}</p>
         <div className="contact-actions">
           {links.map((l) => (
             <Magnetic as="a" key={l.label} className="btn btn-ghost" href={l.href} target={l.external ? '_blank' : undefined} rel={l.external ? 'noopener noreferrer' : undefined}>

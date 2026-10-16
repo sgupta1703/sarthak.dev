@@ -1,0 +1,47 @@
+/* ─── The desk's DOM layers ──────────────────────────────────────────────── */
+.desk-root {
+  --desk-ink: #d7e2ec;
+  --desk-dim: #7d8fa1;
+  --desk-glass: rgba(9, 13, 19, 0.72);
+  --desk-line: rgba(160, 190, 220, 0.16);
+  --desk-accent: var(--accent, #9bc8e8);
+  position: fixed; inset: 0; z-index: 100; background: #020306; color: var(--desk-ink);
+  font-family: var(--font-body); overscroll-behavior: none; touch-action: none;
+}
+.desk-canvas { position: absolute !important; inset: 0; }
+.desk-canvas canvas { outline: none; }
+
+.desk-hud { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease); }
+.desk-hud.is-on { opacity: 1; }
+.desk-hud.is-on > * { pointer-events: auto; }
+.desk-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--desk-line); border-radius: 999px; background: var(--desk-glass);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  color: var(--desk-ink); font: 400 0.76rem var(--font-mono); letter-spacing: 0.01em;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.desk-btn:hover { border-color: color-mix(in srgb, var(--desk-accent) 55%, transparent); color: #fff; }
+.desk-btn:focus-visible { outline: 2px solid var(--desk-accent); outline-offset: 3px; }
+.desk-btn kbd { font: inherit; font-size: 0.66rem; color: var(--desk-dim); border: 1px solid var(--desk-line); border-radius: 5px; padding: 1px 5px; }
+.desk-exit { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); }
+.desk-back { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); }
+
+.desk-bios {
+  position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+  padding: max(28px, 5vw); background: #05070b; color: #9fb4c8; font: 400 0.8rem/1.5 var(--font-mono);
+}
+.desk-bios-item { color: #5d7083; }
+.desk-bios-bar { width: min(320px, 70vw); height: 3px; margin-top: 8px; background: rgba(159, 180, 200, 0.15); border-radius: 2px; overflow: hidden; }
+.desk-bios-bar span { display: block; height: 100%; background: #9fd0ff; transition: width 0.2s linear; }
+.desk-strip {
+  position: absolute; z-index: 30; left: 50%; bottom: 26px; transform: translateX(-50%);
+  padding: 10px 16px 12px; border-radius: 10px; background: rgba(5, 7, 11, 0.86); color: #9fb4c8;
+  font: 400 0.72rem var(--font-mono); letter-spacing: 0.02em;
+}
+.desk-strip > span { color: #9fd0ff; margin-right: 6px; }
+
+@media (max-width: 640px) {
+  .desk-btn { min-height: 48px; padding: 0 18px; font-size: 0.8rem; }
+  .desk-back { top: auto; bottom: max(18px, env(safe-area-inset-bottom)); }
+}

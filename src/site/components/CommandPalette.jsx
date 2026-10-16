@@ -3,6 +3,7 @@ import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { useSite } from '../context';
 import { EXPERIENCE, PROFILE } from '../data';
 import { copyText, isMac } from '../actions';
+import { open3D, supportsWebGL2 } from '../../three/launch';
 
 // Extra search words for chapters whose name alone wouldn't match.
 const HINTS = { Recognition: 'Awards & presentations', Résumé: 'PDF viewer' };
@@ -26,6 +27,7 @@ export default function CommandPalette() {
     return [
       ...chapters.map((s) => ({ group: 'Go to', label: s.chapter, hint: HINTS[s.chapter], action: go(s.id) })),
       ...EXPERIENCE.map((e) => ({ group: 'Experience', label: e.orgShort || e.org, hint: e.role, action: go(e.id) })),
+      ...(supportsWebGL2() ? [{ group: 'Actions', label: 'View in 3D', hint: 'Explore the desk', action: () => open3D() }] : []),
       { group: 'Actions', label: 'Copy email address', hint: PROFILE.email, action: () => copyText(PROFILE.email, 'Email copied') },
       { group: 'Actions', label: 'Download résumé (PDF)', action: () => window.open(PROFILE.resume, '_blank') },
       { group: 'Links', label: 'LinkedIn', hint: PROFILE.linkedinLabel, action: open(PROFILE.linkedin) },
@@ -45,6 +47,8 @@ export default function CommandPalette() {
     const toggle = () => setOpen((v) => !v);
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        // The 3D desk has its own palette while it's open.
+        if (document.documentElement.classList.contains('is-3d')) return;
         e.preventDefault();
         toggle();
       }

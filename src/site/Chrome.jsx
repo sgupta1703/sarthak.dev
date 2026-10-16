@@ -4,6 +4,7 @@ import { useActive, useSite } from './context';
 import { openPalette, isMac } from './actions';
 import { Magnetic, RollText } from './components/Motion';
 import ThemePicker from './components/ThemePicker';
+import View3DButton from '../three/View3DButton';
 import { EASE } from './easing';
 
 /* Content enters once, then travels naturally with the document. Particle
@@ -70,6 +71,7 @@ export function Nav() {
           <span className="nav-k-desktop" aria-hidden="true">{isMac() ? '⌘' : 'Ctrl'}<span>K</span></span>
           <span className="nav-k-mobile"><RollText>Menu</RollText></span>
         </button>
+        <View3DButton />
         <Magnetic as="a" href="#resume" className={`nav-cta border-sweep ${chapter === 'Résumé' ? 'is-on' : ''}`} aria-current={chapter === 'Résumé' ? 'location' : undefined}>
           <RollText>Résumé</RollText><span className="nav-cta-arrow" aria-hidden="true">↗</span>
         </Magnetic>

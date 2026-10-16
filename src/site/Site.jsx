@@ -13,6 +13,7 @@ import {
 import { Nav } from './Chrome';
 import CommandPalette from './components/CommandPalette';
 import { Toaster } from './components/Widgets';
+import View3DHost from '../three/View3DHost';
 import { Hero, About, Role, Projects, Stage, Skills, Resume, Contact } from './Sections';
 import './site.css';
 import './components.css';
@@ -78,6 +79,7 @@ function Scene() {
       <Nav />
       <CommandPalette />
       <Toaster />
+      <View3DHost />
       <main className="site-main">
         <Hero />
         <About />

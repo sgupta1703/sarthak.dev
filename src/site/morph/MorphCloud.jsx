@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { frame, cancelFrame } from 'framer-motion';
+import { stage } from '../stage';
 
 /* ─── Main cloud shader ──────────────────────────────────────────────────────
    Each point blends from its slot in shape A to its slot in shape B. Midway it
@@ -345,10 +346,18 @@ function Cloud({ shapes, indexRef, scrollRef, centersRef, pointerRef, imageAncho
 // Render after Lenis and Motion on their shared clock. A slowly turning galaxy
 // needs 30fps; document scrolling and foreground morphs keep the full refresh rate.
 function RenderActivity({ reducedMotion, shapes, indexRef, scrollRef, palette }) {
-  const { advance, size } = useThree();
+  const { advance, size, gl } = useThree();
   const dirty = useRef(true);
   const origin = useRef(performance.now());
   useEffect(() => { dirty.current = true; }, [palette, size, reducedMotion]);
+  useEffect(() => {
+    const capture = () => {
+      advance(Math.max(0, performance.now() - origin.current) / 1000, false);
+      return gl.domElement;
+    };
+    stage.capture = capture;
+    return () => { if (stage.capture === capture) stage.capture = null; };
+  }, [advance, gl]);
   useEffect(() => {
     let awakeUntil = performance.now() + 1600;
     let lastDraw = 0;
@@ -361,8 +370,12 @@ function RenderActivity({ reducedMotion, shapes, indexRef, scrollRef, palette })
     };
     const events = ['scroll', 'pointermove', 'resize', 'visibilitychange'];
     events.forEach((event) => window.addEventListener(event, wake, { passive: true }));
+    let paused = false;
     const draw = ({ timestamp }) => {
       if (document.hidden) return;
+      // The 3D desk covers the page; redraw once it hands the page back.
+      if (stage.paused) { paused = true; return; }
+      if (paused) { paused = false; dirty.current = true; }
       if (lastScroll !== scrollRef.current || lastIndex !== indexRef.current) dirty.current = true;
       lastScroll = scrollRef.current;
       lastIndex = indexRef.current;
