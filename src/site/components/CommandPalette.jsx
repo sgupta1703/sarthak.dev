@@ -4,8 +4,12 @@ import { useSite } from '../context';
 import { EXPERIENCE, PROFILE } from '../data';
 import { copyText, isMac } from '../actions';
 
+// Extra search words for chapters whose name alone wouldn't match.
+const HINTS = { Recognition: 'Awards & presentations', Résumé: 'PDF viewer' };
+const LINGUA = EXPERIENCE.find((e) => e.id === 'lingua');
+
 export default function CommandPalette() {
-  const { goTo } = useSite();
+  const { goTo, sections } = useSite();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
@@ -16,23 +20,20 @@ export default function CommandPalette() {
   const items = useMemo(() => {
     const go = (id) => () => goTo(id);
     const open = (href) => () => window.open(href, '_blank', 'noopener');
+    // One entry per chapter in page order, aimed at the chapter's first section.
+    const chapters = sections.filter((s, i) => i === 0 || sections[i - 1].chapter !== s.chapter);
+    // Each group stays contiguous, so the list draws one header per group.
     return [
-      { group: 'Go to', label: 'Intro', action: go('top') },
-      { group: 'Go to', label: 'About', action: go('about') },
-      ...EXPERIENCE.map((e) => ({ group: 'Work', label: e.orgShort || e.org, hint: e.role, action: go(e.id) })),
-      { group: 'Go to', label: 'Projects', action: go('projects') },
-      { group: 'Go to', label: 'Awards & presentations', hint: 'recognition, competitions and talks', action: go('stage') },
-      { group: 'Go to', label: 'Skills', action: go('skills') },
-      { group: 'Go to', label: 'Contact', action: go('contact') },
+      ...chapters.map((s) => ({ group: 'Go to', label: s.chapter, hint: HINTS[s.chapter], action: go(s.id) })),
+      ...EXPERIENCE.map((e) => ({ group: 'Experience', label: e.orgShort || e.org, hint: e.role, action: go(e.id) })),
       { group: 'Actions', label: 'Copy email address', hint: PROFILE.email, action: () => copyText(PROFILE.email, 'Email copied') },
-      { group: 'Go to', label: 'Résumé viewer', action: go('resume') },
       { group: 'Actions', label: 'Download résumé (PDF)', action: () => window.open(PROFILE.resume, '_blank') },
       { group: 'Links', label: 'LinkedIn', hint: PROFILE.linkedinLabel, action: open(PROFILE.linkedin) },
       { group: 'Links', label: 'GitHub', hint: `@${PROFILE.githubUser}`, action: open(PROFILE.github) },
-      { group: 'Links', label: 'Lingua', hint: 'linguaclassroom.com', action: open('https://linguaclassroom.com') },
+      { group: 'Links', label: LINGUA.org, hint: LINGUA.urlLabel, action: open(LINGUA.url) },
       { group: 'Links', label: 'Ideas notebook', action: () => { window.location.hash = '#experiment'; } },
     ];
-  }, [goTo]);
+  }, [goTo, sections]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

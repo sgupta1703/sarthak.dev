@@ -1,4 +1,4 @@
-﻿import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useSite } from '../context';
 
 // The image is the sharp endpoint of the shared particle morph. The scene

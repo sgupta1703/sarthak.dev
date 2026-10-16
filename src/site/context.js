@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react';
 export const SiteCtx = createContext(null);
 export const useSite = () => useContext(SiteCtx);
 
-/* The nearest section index. Only the nav and rail subscribe to it. */
+/* The nearest section index. Only the nav subscribes to it. */
 export const ActiveCtx = createContext(0);
 export const useActive = () => useContext(ActiveCtx);
 

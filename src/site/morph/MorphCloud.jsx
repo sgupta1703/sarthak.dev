@@ -169,10 +169,11 @@ function layoutFor(shape, viewport, wide, imageAnchors, screen, scroll) {
   }
   if (wide) {
     if (shape.columnSize) {
-      // Fit the database and its orbiting pages into the open column. Reserve
-      // a fixed gutter for the rail, including on smaller desktop viewports.
-      const left = Math.max(28, screen.width * 0.06) + Math.min(620, screen.width * 0.48) + 28;
-      const right = screen.width - 88;
+      // Fit the database and its orbiting pages into the open column, inset
+      // from the right edge by the same gutter the copy keeps on the left.
+      const gutter = Math.max(28, screen.width * 0.06);
+      const left = gutter + Math.min(620, screen.width * 0.48) + 28;
+      const right = screen.width - gutter;
       const width = Math.max(100, right - left) / screen.width * viewport.width;
       return {
         scale: Math.min(width * 0.9, viewport.height * 0.68) / shape.columnSize,

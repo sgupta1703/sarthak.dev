@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { motion as Motion, useTransform } from 'framer-motion';
 import { useActive, useSite } from './context';
-import { EXPERIENCE } from './data';
 import { openPalette, isMac } from './actions';
 import { Magnetic, RollText } from './components/Motion';
 import ThemePicker from './components/ThemePicker';
+import { EASE } from './easing';
 
 /* Content enters once, then travels naturally with the document. Particle
    transitions never change the copy's visibility or move its scroll target. */
@@ -14,29 +14,27 @@ export function Pinned({ index, className = '', children }) {
     <Motion.div className={className} data-section-index={index}
       initial={reducedMotion ? false : { opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
+      transition={{ duration: 0.55, ease: EASE }}>
       {children}
     </Motion.div>
   );
 }
 
-const NAV = [
-  { label: 'About', id: 'about', chapters: ['About'] },
-  { label: 'Work', id: EXPERIENCE[0].id, chapters: ['Work'] },
-  { label: 'Projects', id: 'projects', chapters: ['Projects', 'Recognition'] },
-  { label: 'Skills', id: 'skills', chapters: ['Skills'] },
-  { label: 'Contact', id: 'contact', chapters: ['Contact'] },
-];
+// Each link is named after its chapter; the extra chapters it covers keep it lit.
+const NAV = [['About'], ['Experience'], ['Projects', 'Recognition'], ['Skills'], ['Contact']];
 
 export function Nav() {
   const { sections, progress, shapeIndex, reducedMotion } = useSite();
   const active = useActive();
   const chapter = sections[active]?.chapter;
+  const links = useMemo(() => NAV.map((chapters) => ({
+    label: chapters[0], chapters, id: sections.find((s) => s.chapter === chapters[0]).id,
+  })), [sections]);
   const [hovered, setHovered] = useState(null);
   const solid = useTransform(shapeIndex, [0, 0.4], [0.85, 1]);
   const capsuleTransition = reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 430, damping: 36 };
   return (
-    <Motion.header className="nav" initial={reducedMotion ? false : { opacity: 0, top: -20 }} animate={{ opacity: 1, top: 18 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+    <Motion.header className="nav" initial={reducedMotion ? false : { opacity: 0, top: -20 }} animate={{ opacity: 1, top: 18 }} transition={{ duration: 0.8, ease: EASE }}
       onPointerMove={(event) => {
         if (reducedMotion || event.pointerType !== 'mouse') return;
         const rect = event.currentTarget.getBoundingClientRect();
@@ -53,7 +51,7 @@ export function Nav() {
         <span className="nav-name">Sarthak<span className="nav-surname"> Gupta</span><span className="nav-name-period">.</span></span>
       </Magnetic>
       <nav className="nav-links" aria-label="Primary" onPointerLeave={() => setHovered(null)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null); }}>
-        {NAV.map((l) => {
+        {links.map((l) => {
           const on = l.chapters.includes(chapter);
           return (
             <a key={l.id} href={`#${l.id}`} className={`nav-link ${on ? 'is-on' : ''}`} aria-current={on ? 'location' : undefined}
@@ -79,45 +77,4 @@ export function Nav() {
       <span className="nav-soft-edge" aria-hidden="true" />
     </Motion.header>
   );
-}
-
-/* Chapter rail on the right edge; Work shows a tick per role. */
-export function Rail() {
-  const { sections, goTo } = useSite();
-  const active = useActive();
-  const chapters = useMemo(() => {
-    const out = [];
-    sections.forEach((s, i) => {
-      const last = out[out.length - 1];
-      if (last && last.label === s.chapter) last.members.push(i);
-      else out.push({ label: s.chapter, id: s.id, members: [i] });
-    });
-    return out;
-  }, [sections]);
-  return (
-    <nav className="rail" aria-label="Sections">
-      {chapters.map((c) => {
-        const on = c.members.includes(active);
-        return (
-          <button key={c.id} className={`rail-item ${on ? 'is-on' : ''}`} onClick={() => goTo(c.id)} aria-current={on ? 'true' : undefined}>
-            <span className="rail-label">{c.label}</span>
-            {c.members.length > 1 ? (
-              <span className="rail-ticks" aria-hidden="true">
-                {c.members.map((m) => <RailTick key={m} index={m} />)}
-              </span>
-            ) : (
-              <span className="rail-dot" aria-hidden="true" />
-            )}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
-function RailTick({ index: m }) {
-  const { shapeIndex } = useSite();
-  const opacity = useTransform(shapeIndex, [m - 1, m - 0.4, m, m + 0.4, m + 1], [0.3, 0.55, 1, 0.55, 0.3]);
-  const scaleY = useTransform(shapeIndex, [m - 0.5, m, m + 0.5], [1, 1.8, 1]);
-  return <Motion.span className="rail-tick" style={{ opacity, scaleY }} />;
 }

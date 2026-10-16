@@ -4,8 +4,8 @@ import { useSite } from '../context';
 import { EXPERIENCE, PROJECTS, SKILLS } from '../data';
 import { RollText } from './Motion';
 import PixelSwap from './PixelSwap';
+import { EASE } from '../easing';
 
-const EASE = [0.22, 1, 0.36, 1];
 const COLORS = ['var(--accent)', 'color-mix(in srgb, var(--accent) 85%, var(--text))', 'color-mix(in srgb, var(--accent) 75%, var(--text))', 'color-mix(in srgb, var(--accent) 90%, var(--text))'];
 const NOTES = [
   'From a first idea to a working system.',

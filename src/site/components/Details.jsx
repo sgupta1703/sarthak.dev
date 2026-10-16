@@ -3,8 +3,8 @@ import { motion as Motion, useInView } from 'framer-motion';
 import { useSite } from '../context';
 import ParticleImage from './ParticleImage';
 import { PRODUCT_FRAME } from '../morph/productFrame';
+import { EASE } from '../easing';
 
-const EASE = [0.22, 1, 0.36, 1];
 
 // These anchors let the shared cloud form and leave the actual images.
 export function PixelPortrait() {

@@ -8,16 +8,14 @@ import { EXPERIENCE } from './data';
 import { PRODUCT_ASPECT } from './morph/productFrame';
 import {
   textShape, imageShape, chipShape, databaseShape, waveShape,
-  filmShape, armShape, ballShape, galaxyShape,
+  filmShape, armShape, galaxyShape,
 } from './morph/shapes';
-import { Nav, Rail } from './Chrome';
+import { Nav } from './Chrome';
 import CommandPalette from './components/CommandPalette';
 import { Toaster } from './components/Widgets';
-import { Hero, About, Role, Projects, Stage, Skills, Court, Resume, Contact } from './Sections';
+import { Hero, About, Role, Projects, Stage, Skills, Resume, Contact } from './Sections';
 import './site.css';
 import './components.css';
-import './details.css';
-import './themes.css';
 
 const MorphCloud = lazy(() => import('./morph/MorphCloud'));
 
@@ -45,12 +43,10 @@ function useShapes(wide) {
         wave: waveShape({ count }),
         film: filmShape({ count }),
         arm: armShape({ count }),
-        ball: ballShape({ count }),
         galaxy,
         galaxyDim: { ...galaxy, opacity: 0.34 },
       };
-      const publish = () => setState({ count, shapes: SECTIONS.map((s) => ({ ...lib[s.shape], side: s.side || 'right' })) });
-      publish();
+      setState({ count, shapes: SECTIONS.map((s) => ({ ...lib[s.shape], side: s.side || 'right' })) });
     });
     return () => { cancelled = true; };
   }, [wide]);
@@ -80,7 +76,6 @@ function Scene() {
         </Suspense>
       )}
       <Nav />
-      <Rail />
       <CommandPalette />
       <Toaster />
       <main className="site-main">
@@ -90,7 +85,6 @@ function Scene() {
         <Projects />
         <Stage />
         <Skills />
-        <Court />
         <Resume />
         <Contact />
       </main>
@@ -99,10 +93,6 @@ function Scene() {
 }
 
 export default function Site({ lenis }) {
-  useEffect(() => {
-    document.documentElement.classList.add('site-root');
-    return () => document.documentElement.classList.remove('site-root');
-  }, []);
   return (
     <ThemeProvider><SiteProvider lenis={lenis} sections={SECTIONS}>
       <MotionConfig reducedMotion="user"><Scene /></MotionConfig>

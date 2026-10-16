@@ -11,12 +11,12 @@ import SkillIndex from './components/SkillIndex';
 import ScrollExpand from './components/ScrollExpand';
 import ResumeViewer from './components/ResumeViewer';
 import BrandIcon from './components/BrandIcon';
+import { EASE } from './easing';
 
-const EASE = [0.22, 1, 0.36, 1];
 
-function Kicker({ children, accent }) {
+function Kicker({ children }) {
   return (
-    <p className="kicker" style={accent ? { '--acc': accent } : undefined}>
+    <p className="kicker">
       <span className="kicker-dot" aria-hidden="true" />
       {children}
     </p>
@@ -62,7 +62,7 @@ export function About() {
       <div className="sec-sticky about-layout">
         <Pinned index={i} className="sec-copy">
           <Kicker>About</Kicker>
-          <h2 className="h-display"><BlurText text="Dreamer. Thinker. Builder." /></h2>
+          <h2 className="h-section"><BlurText text="Dreamer. Thinker. Builder." /></h2>
           <p className="lead">
             I’m a junior at the University of Florida in the combined B.S./M.S. Computer Science program, with a minor in Economics.
           </p>
@@ -71,6 +71,7 @@ export function About() {
             research at UF’s EdgeAI Lab, generative video on a supercomputer for the U.S. Air Force, and robotics software at UF’s
             Machine Intelligence Lab. I also co-founded Lingua, an AI-powered LMS that’s live in Florida schools.
           </p>
+          <p className="body">When I’m not building, you’ll find me on the tennis or pickleball court.</p>
           <dl className="facts">
             <div><dt>Based in</dt><dd>{PROFILE.location}</dd></div>
             <div><dt>Studying</dt><dd>B.S./M.S. CS, UF</dd></div>
@@ -182,7 +183,7 @@ export function Projects() {
         <div className="wrap proj-head">
           <div>
             <Kicker>Projects</Kicker>
-            <h2 className="h-section"><BlurText text="Selected work." /></h2>
+            <h2 className="h-section"><BlurText text="Things I’ve built." /></h2>
           </div>
         </div>
         <div className="wrap proj-track">
@@ -203,11 +204,11 @@ export function Stage() {
   const { register } = useSite();
   const i = useIndex('stage');
   return (
-    <section id="stage" ref={register(i)} className="sec sec-pinned">
+    <section id="stage" ref={register(i)} className="sec sec-pinned sec-stage">
       <div className="sec-sticky">
         <Pinned index={i} className="sec-copy">
           <Kicker>Recognition</Kicker>
-          <h2 className="h-display h-display-sm"><BlurText text="Awards & presentations." /></h2>
+          <h2 className="h-section"><BlurText text="Awards & presentations." /></h2>
           <ol className="awards">
             {AWARDS.map((a, k) => (
               <motion.li
@@ -226,7 +227,7 @@ export function Stage() {
               </motion.li>
             ))}
           </ol>
-          <p className="card-label certs-label">Certifications</p>
+          <p className="card-label">Certifications</p>
           <ul className="certs">
             {CERTS.map((c) => (
               <li key={c.name} className="cert"><span className="cert-name">{c.name}</span><span className="cert-by">{c.provider}</span></li>
@@ -255,23 +256,6 @@ export function Skills() {
         <SkillIndex />
       </div>
       </ScrollExpand>
-    </section>
-  );
-}
-
-/* ─── Off the clock ──────────────────────────────────────────────────────── */
-export function Court() {
-  const { register } = useSite();
-  const i = useIndex('court');
-  return (
-    <section id="court" ref={register(i)} className="sec sec-pinned sec-court">
-      <div className="sec-sticky">
-        <Pinned index={i} className="sec-copy">
-          <Kicker>Off the clock</Kicker>
-          <h2 className="h-display"><BlurText text="On the court." /></h2>
-          <p className="lead">When I’m not building, you’ll find me on the tennis or pickleball court.</p>
-        </Pinned>
-      </div>
     </section>
   );
 }
@@ -306,7 +290,7 @@ export function Contact() {
   return (
     <section id="contact" ref={register(i)} className="sec sec-contact">
       <Pinned index={i} className="contact-inner">
-        <h2 className="h-section contact-title"><BlurText text="Let’s build something together." /></h2>
+        <h2 className="h-section"><BlurText text="Let’s build something together." /></h2>
         <p className="lead contact-sub">Open to collaborations and interesting projects.</p>
         <div className="contact-actions">
           {links.map((l) => (

@@ -10,9 +10,7 @@ export const PROFILE = {
   linkedinLabel: 'linkedin.com/in/sarthak-gupta17',
   github: 'https://github.com/sgupta1703',
   githubUser: 'sgupta1703',
-  site: 'sarthakg.dev',
   location: 'Gainesville, FL',
-  timeZone: 'America/New_York',
   resume: '/Sarthak_Gupta_Resume.pdf',
   resumeUpdated: 'Oct 2026', // update alongside the PDF
 };
@@ -21,7 +19,6 @@ export const EXPERIENCE = [
   {
     id: 'qualcomm',
     shape: 'chip',
-    accent: '#e3b25a',
     org: 'Qualcomm',
     role: 'AI Software Engineering Intern',
     period: 'May 2026 – Aug 2026',
@@ -35,8 +32,7 @@ export const EXPERIENCE = [
   },
   {
     id: 'lingua',
-    shape: 'bubble',
-    accent: '#8fb8ff',
+    shape: 'product',
     org: 'Lingua',
     url: 'https://linguaclassroom.com',
     urlLabel: 'linguaclassroom.com',
@@ -61,7 +57,6 @@ export const EXPERIENCE = [
   {
     id: 'fci',
     shape: 'database',
-    accent: '#7ee0b0',
     org: 'Florida Community Innovation Foundation',
     orgShort: 'FCI @ UF',
     role: 'AI Software Developer',
@@ -81,7 +76,6 @@ export const EXPERIENCE = [
   {
     id: 'edgeai',
     shape: 'wave',
-    accent: '#64d2ff',
     org: 'EdgeAI Lab @ University of Florida',
     orgShort: 'EdgeAI Lab',
     role: 'Undergraduate Student Researcher',
@@ -97,7 +91,6 @@ export const EXPERIENCE = [
   {
     id: 'verg',
     shape: 'film',
-    accent: '#ff8a65',
     org: 'Virtual Experiences Research Group @ UF',
     orgShort: 'VERG Lab',
     role: 'Undergraduate Student Researcher',
@@ -118,7 +111,6 @@ export const EXPERIENCE = [
   {
     id: 'mil',
     shape: 'arm',
-    accent: '#f5c242',
     org: 'Machine Intelligence Lab @ UF',
     orgShort: 'Machine Intelligence Lab',
     role: 'Robotics Software Engineer',

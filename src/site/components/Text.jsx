@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { motion as Motion, useInView } from 'framer-motion';
 import { useSite } from '../context';
+import { EASE } from '../easing';
 
-const EASE = [0.22, 1, 0.36, 1];
 
 /* `**text**` → highlighted run. */
 export function Rich({ text }) {
