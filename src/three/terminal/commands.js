@@ -4,6 +4,7 @@ import { VFS, completions, isDir, isFile, isResearch, list, pretty, resolve } fr
 import { formatDoc } from './format';
 import { levenshtein, tokenize } from './shell';
 import { banner } from './boot';
+import { desk } from '../store';
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9@. -]/g, '').trim();
 
@@ -53,7 +54,7 @@ export function createCommands(shell, act) {
         const groups = [
           ['explore', ['ls', 'cd', 'cat', 'open', 'projects', 'experience', 'research', 'skills', 'awards', 'education']],
           ['about me', ['whoami', 'neofetch', 'resume', 'contact']],
-          ['ask', ['ask']],
+          ['ask', ['ask', 'voice']],
           ['desk', ['sound', 'lights', 'tidy', 'achievements', 'credits', 'exit']],
           ['shell', ['clear', 'history', 'pwd', 'echo', 'date']],
         ];
@@ -187,6 +188,15 @@ export function createCommands(shell, act) {
     history: { desc: 'what you typed', run() { shell.history.forEach((h, i) => p([{ t: `${String(i + 1).padStart(4)}  `, c: 'dim' }, { t: h, c: 'fg' }])); } },
     echo: { desc: 'say it back', run(args) { p(args.join(' ')); } },
     date: { desc: 'your local time', run() { p(new Date().toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })); } },
+    voice: {
+      desc: 'JARVIS reads answers aloud: voice on|off',
+      run([v]) {
+        if (v !== 'on' && v !== 'off') return p([[{ t: 'usage: ', c: 'dim' }, ...hint('voice on'), { t: ' | ', c: 'dim' }, ...hint('voice off')]]);
+        if (v === 'on' && !desk.voice?.supported) return p('voice: this browser has no speech synthesis.', 'red');
+        desk.voice.set(v === 'on');
+        p(v === 'on' ? 'voice on. JARVIS will read its answers aloud.' : 'voice off', 'green');
+      },
+    },
     sound: {
       desc: 'sound on|off',
       run([v]) {
@@ -260,7 +270,7 @@ export function createCommands(shell, act) {
       let options = [];
       if (['cd', 'ls', 'cat'].includes(cmd)) options = completions(arg, shell.cwd).filter((o) => cmd !== 'cd' || o.endsWith('/'));
       else if (cmd === 'open') options = [...new Set([...DESK_OBJECTS.map((o) => o.id), ...ITEM_SLUGS, 'linkedin', 'github', 'email'])].filter((o) => o.startsWith(arg.toLowerCase()));
-      else if (cmd === 'sound' || cmd === 'lights') options = ['on', 'off'].filter((o) => o.startsWith(arg));
+      else if (cmd === 'sound' || cmd === 'lights' || cmd === 'voice') options = ['on', 'off'].filter((o) => o.startsWith(arg));
       return options.map((o) => head + o + (o.endsWith('/') ? '' : ' '));
     },
   };

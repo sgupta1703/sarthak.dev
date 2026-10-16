@@ -85,10 +85,10 @@ export class Shell {
     this.lines.push(line);
     this.dirty = true;
     const self = this;
-    const job = { pending: '', done: false, line, current: null };
+    const job = { pending: '', all: '', done: false, line, current: null };
     this.streaming = job;
     return {
-      push(text) { job.pending += text; },
+      push(text) { job.pending += text; job.all += text; },
       end() { job.done = true; },
       get cancelled() { return self.streaming !== job; },
     };
@@ -170,7 +170,7 @@ export class Shell {
       this.scroll = 0;
       this.dirty = true;
     } else if (s && s.done) {
-      this.onAnnounce?.(plain(s.line));
+      this.onAnnounce?.(s.all.trim() || plain(s.line));
       this.streaming = null;
       this.dirty = true;
     }

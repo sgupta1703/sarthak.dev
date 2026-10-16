@@ -29,6 +29,7 @@ export function installDebug() {
     exit: () => desk.bridge?.requestExit(),
     run: (command) => desk.terminal?.run(command),
     busy: () => !!desk.terminal?.shell.busy,
+    lines: () => (desk.terminal?.shell.lines || []).map((l) => (Array.isArray(l) ? l.map((seg) => seg.t).join('') : String(l))),
     set: (patch) => useDesk.setState(patch),
     // Per-frame totals across every pass (shadows, scene, effects), from FrameStats.
     stats: () => desk.frameStats,

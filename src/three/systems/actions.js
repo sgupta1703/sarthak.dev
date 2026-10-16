@@ -60,7 +60,8 @@ export const actions = {
       else if (tool.name === 'open_link') actions.openLink(tool.url || tool.id);
     };
     try {
-      await askGuide(question, { onText: (t) => { if (!stream.cancelled) stream.push(t); }, onTool: run, shell });
+      const answer = await askGuide(question, { onText: (t) => { if (!stream.cancelled) stream.push(t); }, onTool: run, cancelled: () => stream.cancelled });
+      if (answer?.text && !stream.cancelled) desk.voice?.speak(answer.text);
     } finally {
       stream.end();
     }
