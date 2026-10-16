@@ -12,6 +12,7 @@ import Palette from './ui/Palette';
 import Panel from './ui/Panel';
 import { Beacons, HotspotNav, HoverLabel, Toasts } from './ui/Overlay';
 import { installInteraction } from './systems/interaction';
+import { installAchievements } from './systems/achievements';
 import Hud from './ui/Hud';
 import Loader from './ui/Loader';
 import { installDebug } from './debug';
@@ -31,10 +32,12 @@ export default function Experience({ open, session, bridge }) {
     window.addEventListener('resize', portrait);
     const uninstall = installDebug();
     const uninteract = installInteraction();
+    const unachieve = installAchievements();
     return () => {
       window.removeEventListener('resize', portrait);
       uninstall();
       uninteract();
+      unachieve();
     };
   }, []);
 

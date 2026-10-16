@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { desk, useDesk } from './store';
 import { hotspots } from './systems/hotspotRegistry';
 
@@ -10,6 +11,15 @@ export function installDebug() {
     focus: (id, opts) => desk.focus(id, opts),
     activate: (id, opts) => desk.activate?.(id, opts),
     hover: (id) => useDesk.setState({ hovered: id }),
+    tear: () => desk.toys?.tear(),
+    // Where a toy is on screen, for driving real pointer drags in tests.
+    toyScreen: (id) => {
+      const toy = desk.toys?.list.find((t) => t.id === id);
+      if (!toy || !desk.camera) return null;
+      const v = toy.object.getWorldPosition(new Vector3()).project(desk.camera);
+      const r = desk.root.getBoundingClientRect();
+      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+    },
     anchors: () => Object.fromEntries([...hotspots.values()].map((h) => [h.id, h.anchor && h.anchor.toArray().map((n) => +n.toFixed(2))])),
     idle: () => {
       const s = useDesk.getState();

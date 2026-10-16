@@ -81,7 +81,7 @@ export function metal({ color = '#9aa0a6', roughness = 0.38, axis = 'x', streak 
 
 /* Matte plastic with a faint speckle and uneven wear. */
 export function plastic({ color = '#1d1f23', roughness = 0.55, side } = {}) {
-  return cached(`plastic:${color}:${roughness}:${side ?? ''}`, () => procedural(new MeshStandardMaterial({ color, roughness, side }), {
+  return cached(`plastic:${color}:${roughness}:${side ?? ''}`, () => procedural(new MeshStandardMaterial({ color, roughness, ...(side !== undefined && { side }) }), {
     key: 'plastic',
     uniforms: {},
     pattern: 'float sp = dkNoise(vDkPos * 900.0); float sw = dkFbm(vDkPos * 9.0);',
@@ -117,7 +117,7 @@ export function cork() {
 }
 
 export function paper({ color = '#e9e4d8', roughness = 0.92, side } = {}) {
-  return cached(`paper:${color}:${side ?? ''}`, () => procedural(new MeshStandardMaterial({ color, roughness, side }), {
+  return cached(`paper:${color}:${side ?? ''}`, () => procedural(new MeshStandardMaterial({ color, roughness, ...(side !== undefined && { side }) }), {
     key: 'paper',
     uniforms: {},
     pattern: 'float pp = dkNoise(vDkPos * 700.0); float pq = dkFbm(vDkPos * 30.0);',

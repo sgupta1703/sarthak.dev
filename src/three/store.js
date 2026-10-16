@@ -76,7 +76,7 @@ export const desk = {
   bridge: null,
   terminal: null,
   audio: null,
-  physics: null,
+  physics: {},
   camera: null,
   gl: null,
 };

@@ -40,5 +40,8 @@
     "globals": "^16.3.0",
     "playwright": "^1.64.1",
     "vite": "^7.1.2"
+  },
+  "overrides": {
+    "@dimforge/rapier3d-compat": "0.19.2"
   }
 }

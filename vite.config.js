@@ -9,7 +9,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       'three', '@react-three/fiber', '@react-three/drei', '@react-three/postprocessing', 'postprocessing',
-      'zustand', 'maath', 'detect-gpu',
+      'zustand', 'maath', 'detect-gpu', '@react-three/rapier',
       'three/examples/jsm/lights/RectAreaLightUniformsLib.js', 'three/examples/jsm/utils/BufferGeometryUtils.js',
       'three/examples/jsm/geometries/RoundedBoxGeometry.js',
     ],

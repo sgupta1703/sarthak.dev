@@ -4,6 +4,8 @@ import { Shell } from '../terminal/shell';
 import { createCommands } from '../terminal/commands';
 import { boot } from '../terminal/boot';
 import { actions } from './actions';
+import { installEggs } from '../terminal/eggs';
+import { checkNightOwl } from './achievements';
 import { desk, useDesk } from '../store';
 
 /* Owns the shell: ticks it every frame (cursor, typewriter, redraws) and
@@ -11,7 +13,11 @@ import { desk, useDesk } from '../store';
 export default function TerminalSystem() {
   const portrait = useDesk((s) => s.portrait);
   const shell = useMemo(() => new Shell({ surface: null, onAnnounce: (text) => desk.announce?.(text) }), []);
-  const commands = useMemo(() => createCommands(shell, actions), [shell]);
+  const commands = useMemo(() => {
+    const c = createCommands(shell, actions);
+    installEggs(c, shell, actions);
+    return c;
+  }, [shell]);
 
   useEffect(() => {
     let booted = false;
@@ -25,7 +31,7 @@ export default function TerminalSystem() {
           return Promise.resolve();
         }
         booted = true;
-        return boot(shell, opts);
+        return boot(shell, opts).then(() => checkNightOwl(shell));
       },
       submit() {
         const line = shell.submit();

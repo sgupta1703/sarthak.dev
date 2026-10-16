@@ -9,7 +9,9 @@ import Lamp from './Lamp';
 import Shelf, { Trophy, FilmReel, ShelfSub } from './Shelf';
 import Corkboard from './Corkboard';
 import Books from './Books';
-import { Cans, Duck, Headphones, Mouse, Mug, Notebook, Notepad, Rolodex, Stationery, Sticky } from './Props';
+import { Headphones, Mouse, Mug, Notebook, Notepad, Rolodex, Stationery, Sticky } from './Props';
+import Toys from './Toys';
+import Galaxy from './Galaxy';
 import Furniture from './Furniture';
 import Lighting from '../systems/Lighting';
 import Effects from '../systems/Effects';
@@ -23,6 +25,7 @@ export default function Scene() {
     <>
       <Lighting />
       <Room />
+      <Galaxy />
       <Hotspot id="window"><Window /></Hotspot>
       <Hotspot id="monitor" anchorOffset={[0, 0.02, 0]}><Monitor /></Hotspot>
       <Hotspot id="keyboard"><Keyboard /></Hotspot>
@@ -41,11 +44,10 @@ export default function Scene() {
       <Hotspot id="rolodex"><Rolodex /></Hotspot>
       <Hotspot id="headphones"><Headphones /></Hotspot>
       <Mug />
-      <Cans />
       <Notepad />
       <Mouse />
-      <Duck />
       <Stationery />
+      <Toys />
       <Furniture />
       <Effects />
     </>

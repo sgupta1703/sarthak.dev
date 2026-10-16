@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Box3, CanvasTexture, Group, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three';
@@ -6,7 +6,7 @@ import { DESK, SCREEN, SPOTS } from '../config';
 import { box, cyl, lathe, mergeByMaterial, part, plane, rbox, sphere, torus } from './geometry';
 import { ceramic, fabric, metal, paper, plastic, rubber, solid } from '../materials/library';
 import { createSteamMaterial } from '../materials/steam';
-import { drawCanLabel, drawNotebookLabel, drawNotepad, drawSticky } from './screens/labels';
+import { drawNotebookLabel, drawNotepad, drawSticky } from './screens/labels';
 import { fx } from '../fx';
 import { desk } from '../store';
 
@@ -52,23 +52,6 @@ export function Mug(props) {
   );
 }
 
-/* ─── Cans ───────────────────────────────────────────────────────────────── */
-const CAN_PROFILE = [[0, 0], [0.026, 0], [0.031, 0.006], [0.033, 0.014], [0.033, 0.108], [0.029, 0.118], [0.027, 0.122], [0.025, 0.1225], [0, 0.121]];
-function useCanMaterials() {
-  return useMemo(() => [
-    new MeshStandardMaterial({ map: canvasTexture(1024, 512, (c) => drawCanLabel(c)), metalness: 0.75, roughness: 0.28 }),
-    new MeshStandardMaterial({ map: canvasTexture(1024, 512, (c) => drawCanLabel(c, { base: '#3c1f2e', accent: '#7fe0c4', name: 'LATE LAB', sub: 'citrus seltzer' })), metalness: 0.75, roughness: 0.28 }),
-  ], []);
-}
-// Lathe UVs follow profile points, not height; remap v so the label wraps evenly.
-const canGeometry = () => {
-  const g = lathe(CAN_PROFILE, 40);
-  const pos = g.attributes.position;
-  const uv = g.attributes.uv;
-  for (let i = 0; i < pos.count; i++) uv.setY(i, pos.getY(i) / 0.1225);
-  return g;
-};
-
 /* ─── Sticky note on the monitor's edge ──────────────────────────────────── */
 export function Sticky(props) {
   const material = useMemo(() => paper({ color: '#ffffff' }).clone(), []);
@@ -100,6 +83,7 @@ export function Notebook(props) {
 }
 
 /* ─── Legal pad (tear a sheet to crumple it) ─────────────────────────────── */
+/* Click the pad to tear off a sheet and crumple it (it's a physics prop). */
 export function Notepad(props) {
   const body = useMemo(() => {
     const g = new Group();
@@ -110,7 +94,10 @@ export function Notepad(props) {
     return mergeByMaterial(g);
   }, []);
   return (
-    <group position={at(SPOTS.notepad)} rotation={[0, 0.22, 0]} {...props}>
+    <group position={at(SPOTS.notepad)} rotation={[0, 0.22, 0]} {...props}
+      onClick={(e) => { if (e.delta > 6) return; e.stopPropagation(); desk.toys?.tear(); }}
+      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { document.body.style.cursor = ''; }}>
       <primitive object={body} />
     </group>
   );
@@ -186,20 +173,7 @@ export function Mouse() {
   );
 }
 
-/* ─── Rubber duck (CC0, Poly Haven) ──────────────────────────────────────── */
-export function Duck(props) {
-  const { scene } = useGLTF('/3d/models/duck.glb', false, true);
-  const model = useMemo(() => {
-    const m = scene.clone(true);
-    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    return m;
-  }, [scene]);
-  return <primitive object={model} position={at(SPOTS.duck)} rotation={[0, -0.6, 0]} scale={0.24} {...props} />;
-}
-
-/* ─── Pencil cup and pens (CC0, Poly Haven) ──────────────────────────────── */
-// [x, z, rotation, lift]: one pen on the legal pad, one beside the keyboard.
-const PEN_SPOTS = [[-0.35, 0.25, 0.45, 0.0084], [-0.24, 0.205, 1.35, 0]];
+/* ─── Pencil cup (CC0, Poly Haven); its loose pens are toys ──────────────────────────────── */
 export function Stationery() {
   const { scene } = useGLTF('/3d/models/stationery.glb', false, true);
   const { cup, loose } = useMemo(() => {
@@ -235,16 +209,7 @@ export function Stationery() {
         cup.add(f.g);
       });
     }
-    const loose = ['pen_red', 'pen_blue'].map((n, i) => {
-      const p = byName(n);
-      if (!p) return null;
-      const f = fit(p);
-      const [x, z, rot, lift] = PEN_SPOTS[i];
-      f.g.position.set(x, DESK.top + f.size.y / 2 + lift, z);
-      f.g.rotation.y = rot;
-      return f.g;
-    }).filter(Boolean);
-    return { cup, loose };
+    return { cup, loose: [] };
   }, [scene]);
   useEffect(() => { desk.pens = loose; }, [loose]);
   return (
@@ -255,32 +220,16 @@ export function Stationery() {
   );
 }
 
-/* ─── Cans (rest pose; phase 5 hands them to physics) ────────────────────── */
-export function Cans() {
-  const mats = useCanMaterials();
-  const geo = useMemo(canGeometry, []);
-  const ref = useRef();
-  useEffect(() => { desk.canMeshes = ref.current?.children; }, []);
-  return (
-    <group ref={ref}>
-      <mesh geometry={geo} material={mats[0]} position={at(SPOTS.cans)} rotation={[0, 2.2, 0]} castShadow receiveShadow />
-      <mesh geometry={geo} material={mats[1]} position={[SPOTS.cans[0] + 0.075, DESK.top, SPOTS.cans[2] - 0.04]} rotation={[0, 0.6, 0]} castShadow receiveShadow />
-    </group>
-  );
-}
-
 export default function Props() {
   return (
     <group>
       <Mug />
-      <Cans />
       <Notebook />
       <Notepad />
       <Sticky />
       <Rolodex />
       <Headphones />
       <Mouse />
-      <Duck />
       <Stationery />
     </group>
   );

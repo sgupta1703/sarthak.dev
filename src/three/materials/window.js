@@ -129,10 +129,11 @@ export function createGlassMaterial({ farX = -14 } = {}) {
         // A cold film on the glass and a faint highlight on each bead.
         col += vec3(0.006, 0.009, 0.014) * (1.0 - drops.z);
         col += vec3(0.3, 0.36, 0.48) * drops.z * smoothstep(0.02, 0.06, length(drops.xy)) * 0.06;
-        gl_FragColor = vec4(col * uLevel, 1.0);
+        gl_FragColor = vec4(col * uLevel, 1.0 - uStars * 0.82);
         #include <colorspace_fragment>
       }
     `,
+    transparent: true,
   });
 }
 

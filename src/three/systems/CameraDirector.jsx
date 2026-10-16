@@ -64,7 +64,9 @@ export default function CameraDirector() {
       const state = useDesk.getState();
       if (state.phase !== 'ready') return;
       const target = POSES[id] ? id : 'overview';
-      if (target === 'overview') { desk.cancelPending?.(); desk.closeDetail?.(); }
+      if (target === 'overview') desk.cancelPending?.();
+      // Leaving an object puts back whatever it had out (panel, card, sub, book).
+      if (target !== state.focus) desk.closeDetail?.();
       const pose = computePose(target, camera.aspect);
       useDesk.setState({ focus: target, hovered: null });
       desk.bridge?.setFocus(target);

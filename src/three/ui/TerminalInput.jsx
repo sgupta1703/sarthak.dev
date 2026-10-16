@@ -55,6 +55,7 @@ export default function TerminalInput() {
     const before = t.shell.input;
     if (el.value.length === before.length + 1 && el.value.startsWith(before)) desk.keyboard?.tapChar(el.value.slice(-1));
     t.shell.setInput(el.value, el.selectionStart ?? el.value.length);
+    t.shell.mode?.input?.(el.value);
   };
 
   const set = (value) => {
@@ -69,6 +70,13 @@ export default function TerminalInput() {
     desk.keyboard?.press(e.code);
     desk.sfx?.key(e.code);
     const { shell, commands } = t;
+    if (shell.mode && (e.key === 'Enter' || e.key === 'Escape')) {
+      // Inside vim: Enter runs the command line, Esc does what Esc does in vim.
+      e.preventDefault();
+      if (e.key === 'Escape') shell.mode.escape?.();
+      else { shell.mode.submit?.(input.current.value); set(''); }
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       if (shell.busy) return;
