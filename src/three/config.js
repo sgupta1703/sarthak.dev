@@ -46,7 +46,7 @@ export const OVERVIEW = {
 };
 
 export const POSES = {
-  monitor: { target: SCREEN.center, dir: [0, 0, 1], radius: 0.36 },
+  monitor: { target: SCREEN.center, dir: [0, 0, 1], radius: 0.3 },
   keyboard: { target: [-0.08, 0.77, 0.1], dir: [0.15, 0.8, 0.58], radius: 0.24 },
   phone: { target: [0.36, 0.76, 0.22], dir: [0.1, 0.88, 0.47], radius: 0.13 },
   laptop: { target: [0.53, 0.86, -0.17], dir: [0.42, 0.22, 0.88], radius: 0.24 },

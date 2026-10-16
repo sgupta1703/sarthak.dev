@@ -103,7 +103,7 @@ export default function CameraDirector() {
       constrain();
       c.enabled = true;
     }
-    desk.onArrive?.(id);
+    window.dispatchEvent(new CustomEvent('desk:arrive', { detail: id }));
   };
 
   // Phones: tilt to look around (iOS asks for permission on a tap).

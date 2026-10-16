@@ -13,7 +13,7 @@ export function createScreenMaterial(terminal) {
       uMix: { value: 1 },
       uFlicker: { value: 0 },
       uPower: { value: 1 },
-      uBoost: { value: 1.6 },
+      uBoost: { value: 1.35 },
       uTime: { value: 0 },
     },
     vertexShader: /* glsl */ `

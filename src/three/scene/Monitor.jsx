@@ -74,14 +74,6 @@ export default function Monitor({ children }) {
 
   useEffect(() => {
     desk.surface = surface;
-    if (!desk.terminal) {
-      surface.draw({
-        lines: [[{ t: 'SG-BIOS v2.0', c: 'dim' }], [{ t: 'desk ready.', c: 'green' }]],
-        prompt: [{ t: 'sarthak@desk', c: 'green' }, { t: ':', c: 'dim' }, { t: '~', c: 'accent' }, { t: '$ ', c: 'dim' }],
-        input: '',
-        cursorOn: true,
-      });
-    }
     return () => {
       if (desk.surface === surface) desk.surface = null;
       surface.dispose();
@@ -117,7 +109,16 @@ export default function Monitor({ children }) {
       <mesh material={bias} position={[0, 0.02, ROOM.back - SCREEN.center[2] + 0.004]} renderOrder={2}>
         <planeGeometry args={[1.25, 0.82]} />
       </mesh>
-      <mesh material={material} name="screen">
+      <mesh material={material} name="screen"
+        onClick={(e) => {
+          if (e.delta > 6 || useDesk.getState().phase !== 'ready') return;
+          e.stopPropagation();
+          // Focus the input inside the tap itself, so phones open their keyboard.
+          desk.terminal?.focus();
+          if (useDesk.getState().focus !== 'monitor') desk.activate ? desk.activate('monitor') : desk.focus('monitor');
+        }}
+        onPointerOver={() => { document.body.style.cursor = 'text'; }}
+        onPointerOut={() => { document.body.style.cursor = ''; }}>
         <planeGeometry args={[W, H]} />
       </mesh>
       <rectAreaLight ref={light} width={W} height={H} position={[0, 0, 0.004]} rotation={[0, Math.PI, 0]} />

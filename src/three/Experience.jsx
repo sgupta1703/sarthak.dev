@@ -6,6 +6,9 @@ import Scene from './scene/Scene';
 import Morph from './systems/Morph';
 import CameraDirector from './systems/CameraDirector';
 import FrameStats from './systems/FrameStats';
+import TerminalSystem from './systems/TerminalSystem';
+import TerminalInput from './ui/TerminalInput';
+import Palette from './ui/Palette';
 import Hud from './ui/Hud';
 import Loader from './ui/Loader';
 import { installDebug } from './debug';
@@ -33,9 +36,21 @@ export default function Experience({ open, session, bridge }) {
   // Wheel and touch over the desk must never scroll the hidden page.
   useEffect(() => {
     const el = root.current;
-    const stop = (e) => e.stopPropagation();
+    const stop = (e) => {
+      e.stopPropagation();
+      // Over the focused monitor, the wheel scrolls the terminal.
+      if (useDesk.getState().focus === 'monitor' && e.target.tagName === 'CANVAS') desk.terminal?.shell.scrollBy(e.deltaY < 0 ? 3 : -3);
+    };
     el.addEventListener('wheel', stop, { passive: true });
-    return () => el.removeEventListener('wheel', stop);
+    // On arriving at the monitor (with a real keyboard), the terminal takes focus.
+    const arrive = (e) => {
+      if (e.detail === 'monitor' && window.matchMedia('(hover: hover)').matches) desk.terminal?.focus();
+    };
+    window.addEventListener('desk:arrive', arrive);
+    return () => {
+      el.removeEventListener('wheel', stop);
+      window.removeEventListener('desk:arrive', arrive);
+    };
   }, []);
 
   return (
@@ -58,10 +73,13 @@ export default function Experience({ open, session, bridge }) {
           <Scene />
         </Suspense>
         <CameraDirector />
+        <TerminalSystem />
         <Morph open={open} session={session} />
         <FrameStats />
       </Canvas>
       <Hud />
+      <TerminalInput />
+      <Palette />
       <Loader />
     </div>
   );

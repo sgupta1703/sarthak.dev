@@ -149,6 +149,23 @@ for (const [width, height] of sizes) {
       throw error;
     }
     if (args.set) await page.evaluate((patch) => window.__desk.set(JSON.parse(patch)), args.set);
+    if (args.commands) {
+      await sleep(2500);
+      for (const cmd of args.commands.split(';')) {
+        await page.evaluate((c) => window.__desk.run(c), cmd.trim());
+        await page.waitForFunction(() => !window.__desk.state.transit && !window.__desk.busy?.(), null, { timeout: 15000 }).catch(() => {});
+        await sleep(Number(args.commandGap || 900));
+      }
+    }
+    if (args.type) {
+      await sleep(2500);
+      // "\n" in the argument means Enter.
+      await page.keyboard.type(args.type.replaceAll('\\n', '\n'), { delay: 45 });
+      await sleep(1500);
+    }
+    if (args.press) {
+      for (const key of args.press.split(',')) { await page.keyboard.press(key); await sleep(400); }
+    }
     await sleep(Number(args.settle || 4000));
     for (const pose of poses) {
       if (pose !== 'current') {

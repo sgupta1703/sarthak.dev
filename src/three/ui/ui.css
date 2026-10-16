@@ -45,3 +45,30 @@
   .desk-btn { min-height: 48px; padding: 0 18px; font-size: 0.8rem; }
   .desk-back { top: auto; bottom: max(18px, env(safe-area-inset-bottom)); }
 }
+
+/* The terminal's real input: on screen (so phones open their keyboard) but unseen. */
+.desk-term-input {
+  position: absolute; left: 0; bottom: 0; width: 2px; height: 2px; padding: 0; border: 0; margin: 0;
+  opacity: 0; resize: none; overflow: hidden; font-size: 16px; color: transparent; background: transparent; caret-color: transparent;
+}
+
+/* ─── ⌘K palette ─────────────────────────────────────────────────────────── */
+.desk-palette-backdrop { position: absolute; inset: 0; z-index: 40; display: grid; place-items: start center; padding-top: min(18vh, 140px); background: rgba(2, 4, 8, 0.5); }
+.desk-palette {
+  width: min(560px, calc(100% - 32px)); max-height: min(62vh, 520px); display: flex; flex-direction: column;
+  border: 1px solid var(--desk-line); border-radius: 16px; background: rgba(8, 11, 16, 0.94);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  animation: desk-pop 0.22s var(--ease) both;
+}
+@keyframes desk-pop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+.desk-palette-field { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--desk-line); font: 400 0.95rem var(--font-mono); color: var(--desk-accent); }
+.desk-palette-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--desk-ink); font: 400 1rem var(--font-body); }
+.desk-palette-field kbd { font: 400 0.66rem var(--font-mono); color: var(--desk-dim); border: 1px solid var(--desk-line); border-radius: 5px; padding: 2px 6px; }
+.desk-palette-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.desk-palette-group { padding: 10px 10px 4px; font: 500 0.66rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--desk-dim); }
+.desk-palette-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 9px; cursor: pointer; color: var(--desk-ink); font-size: 0.9rem; }
+.desk-palette-item small { color: var(--desk-dim); font-size: 0.74rem; text-align: right; }
+.desk-palette-item.is-on { background: color-mix(in srgb, var(--desk-accent) 16%, transparent); }
+.desk-palette-item .is-mono { font-family: var(--font-mono); font-size: 0.84rem; }
+.desk-palette-empty { padding: 18px 12px; color: var(--desk-dim); font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .desk-palette { animation: none; } }
