@@ -56,5 +56,17 @@ font (Segoe Print, Bradley Hand or similar).
 
 ## Sound
 
-Every sound is synthesized at runtime with the Web Audio API. There are no
-audio files.
+Every sound is synthesized at runtime with the Web Audio API
+(`src/three/systems/sound.js`). There are no audio files, so the download cost
+is 0 bytes and there is nothing to credit or license.
+
+- Ambient loops (rain on the window, the PC's hum and fan, the city far off)
+  are baked into short buffers once, then looped and placed in 3D with
+  HRTF panners at the window, under the desk and all around.
+- One-shots (key clacks with ±5% pitch and a deeper space/enter/backspace,
+  lamp click, mug clink, duck squeak, paper crumple, can clatter, terminal
+  blip, camera whoosh, phone notification, sonar ping, glitch, swish into the
+  bin, achievement chime) are built from oscillators and filtered noise.
+  Physics impacts scale with collision speed.
+- Audio starts on the first gesture (the View in 3D click counts) and is
+  suspended when the desk closes or the tab is hidden.

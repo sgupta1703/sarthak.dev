@@ -35,6 +35,7 @@ export default function TerminalSystem() {
       },
       submit() {
         const line = shell.submit();
+        if (line.trim()) desk.sfx?.blip();
         return commands.run(line);
       },
       run(line) {

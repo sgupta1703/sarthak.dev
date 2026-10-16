@@ -94,6 +94,7 @@ export default function CameraDirector() {
         start: performance.now(), duration: MathUtils.clamp(900 + distance * 260, 1000, 1400),
       };
       useDesk.setState({ transit: true });
+      if (distance > 0.35) desk.sfx?.whoosh();
     };
     desk.back = () => {
       desk.cancelPending?.();

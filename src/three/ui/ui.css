@@ -26,6 +26,8 @@
 .desk-btn kbd { font: inherit; font-size: 0.66rem; color: var(--desk-dim); border: 1px solid var(--desk-line); border-radius: 5px; padding: 1px 5px; }
 .desk-exit { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); }
 .desk-back { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); }
+.desk-sound { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
+.desk-sound[aria-pressed='false'] { color: var(--desk-dim); }
 
 .desk-bios {
   position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
@@ -44,6 +46,8 @@
 @media (max-width: 640px) {
   .desk-btn { min-height: 48px; padding: 0 18px; font-size: 0.8rem; }
   .desk-back { top: auto; bottom: max(18px, env(safe-area-inset-bottom)); }
+  .desk-sound { width: 48px; padding: 0; justify-content: center; }
+  .desk-sound-label { display: none; }
 }
 
 /* The terminal's real input: on screen (so phones open their keyboard) but unseen. */

@@ -7,6 +7,7 @@ import Morph from './systems/Morph';
 import CameraDirector from './systems/CameraDirector';
 import FrameStats from './systems/FrameStats';
 import TerminalSystem from './systems/TerminalSystem';
+import SoundSystem from './systems/SoundSystem';
 import TerminalInput from './ui/TerminalInput';
 import Palette from './ui/Palette';
 import Panel from './ui/Panel';
@@ -95,6 +96,7 @@ export default function Experience({ open, session, bridge }) {
         <TerminalSystem />
         <Morph open={open} session={session} />
         <FrameStats />
+        <SoundSystem />
       </Canvas>
       <HoverLabel />
       <Beacons />

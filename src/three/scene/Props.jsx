@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Box3, CanvasTexture, Group, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three';
@@ -35,13 +35,22 @@ export function Mug(props) {
     part(g, cyl(0.0375, 0.0375, 0.002, 40), solid('#1a0e08', 0.12, 0), [0, 0.078, 0]);
     return mergeByMaterial(g);
   }, []);
+  const tap = useRef(0);
   useFrame((state) => {
     steam.uniforms.uTime.value = state.clock.elapsedTime;
     steam.uniforms.uLevel.value = 0.5 + 0.5 * fx.light;
+    // A tap rocks the mug on its base for a moment.
+    const k = (performance.now() - tap.current) / 700;
+    body.rotation.z = k < 1 ? Math.sin(k * Math.PI * 5) * 0.035 * (1 - k) : 0;
   });
   return (
     <group position={at(SPOTS.mug)} rotation={[0, 0.6, 0]} {...props}>
-      <primitive object={body} />
+      <primitive
+        object={body}
+        onClick={(e) => { e.stopPropagation(); tap.current = performance.now(); desk.sfx?.clink(); }}
+        onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { document.body.style.cursor = ''; }}
+      />
       <mesh material={steam} position={[0, 0.17, 0]} renderOrder={5}>
         <planeGeometry args={[0.07, 0.18, 1, 16]} />
       </mesh>

@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { desk, useDesk } from './store';
 import { hotspots } from './systems/hotspotRegistry';
+import { soundLevel } from './systems/sound';
 
 /* window.__desk: a small handle for the screenshot harness and for poking at
    the scene from the console. Read-only state plus the public actions. */
@@ -31,6 +32,8 @@ export function installDebug() {
     set: (patch) => useDesk.setState(patch),
     // Per-frame totals across every pass (shadows, scene, effects), from FrameStats.
     stats: () => desk.frameStats,
+    sound: () => soundLevel(),
+    sfx: (name, ...args) => desk.sfx?.[name]?.(...args),
   };
   window.__desk = api;
   return () => { if (window.__desk === api) delete window.__desk; };

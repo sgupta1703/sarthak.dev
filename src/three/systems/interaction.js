@@ -70,7 +70,7 @@ export function installInteraction() {
     if (s.phase !== 'ready') return;
     const kind = o.opens.kind;
     // Toggles act in place.
-    if (kind === 'sound') { s.setSound(!s.sound); desk.sfx?.click(); desk.hint?.(!s.sound ? 'Sound on.' : 'Sound off.'); return; }
+    if (kind === 'sound') { desk.sfx?.click(); s.setSound(!s.sound); desk.hint?.(!s.sound ? 'Sound on.' : 'Sound off.'); return; }
     if (kind === 'lamp') { useDesk.setState({ lamp: !s.lamp }); desk.sfx?.lamp(!s.lamp); return; }
     closeDetail();
     const run = () => behaviors[kind]?.(o, opts);
