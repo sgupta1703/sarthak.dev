@@ -46,7 +46,7 @@ export default function Laptop() {
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
     tex.anisotropy = 8;
-    const screenMat = new MeshStandardMaterial({ color: new Color('#000000'), roughness: 0.12, emissive: new Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.85 });
+    const screenMat = new MeshStandardMaterial({ color: new Color('#000000'), roughness: 0.34, emissive: new Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.85 });
     return { base, lid, screen: { material: screenMat, texture: tex } };
   }, []);
 

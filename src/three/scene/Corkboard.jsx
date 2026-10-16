@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react';
-import { CanvasTexture, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { BufferAttribute, CanvasTexture, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PROJECTS } from '../../content/portfolio.js';
 import { ROOM, SPOTS } from '../config';
@@ -7,7 +8,7 @@ import { box, cyl, mergeByMaterial, part, sphere } from './geometry';
 import { cork, wood } from '../materials/library';
 import { procedural } from '../materials/procedural';
 import { CARD_COLS, CARD_PX, CARD_ROWS, drawCardAtlas } from './screens/cards';
-import { desk } from '../store';
+import { desk, useDesk } from '../store';
 
 const BOARD = { w: 0.66, h: 0.46 };
 const CARD = [0.127, 0.0762];
@@ -100,6 +101,19 @@ export default function Corkboard() {
     return { board, mesh, pins, material };
   }, [cards]);
 
+  // The card in hand: a twin of the pinned one that flies to the camera and turns over.
+  const flyer = useMemo(() => {
+    const g = new PlaneGeometry(CARD[0], CARD[1]);
+    g.setAttribute('aCard', new BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+    const m = new Mesh(g, material);
+    m.visible = false;
+    m.renderOrder = 6;
+    return m;
+  }, [material]);
+  const camera = useThree((st) => st.camera);
+  const fly = useRef({ id: null, k: 0, index: -1 });
+  const tmp = useMemo(() => ({ m: new Matrix4(), p: new Vector3(), q: new Quaternion(), s: new Vector3(), to: new Vector3(), tq: new Quaternion(), fwd: new Vector3(), right: new Vector3(), flip: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI), hidden: new Matrix4().makeScale(0, 0, 0), up: new Vector3() }), []);
+
   useEffect(() => {
     desk.cards = { mesh, pins, cards, material, size: CARD };
     document.fonts?.ready.then(() => {
@@ -108,11 +122,57 @@ export default function Corkboard() {
     });
   }, [mesh, pins, cards, material]);
 
+  useFrame((_, dt) => {
+    const want = useDesk.getState().card;
+    const f = fly.current;
+    if (want && want !== f.id) {
+      if (f.index >= 0) mesh.setMatrixAt(f.index, cards[f.index].matrix);
+      f.id = want;
+      f.index = cards.findIndex((c) => c.id === want);
+      f.k = 0;
+      flyer.geometry.attributes.aCard.array.fill(cards[f.index].index);
+      flyer.geometry.attributes.aCard.needsUpdate = true;
+      mesh.setMatrixAt(f.index, tmp.hidden);
+      mesh.instanceMatrix.needsUpdate = true;
+      flyer.visible = true;
+      desk.sfx?.paper?.();
+    }
+    if (f.index < 0) return;
+    const target = want === f.id ? 1 : 0;
+    f.k += (target - f.k) * Math.min(1, dt * (useDesk.getState().reducedMotion ? 30 : 4));
+    const e = f.k * f.k * (3 - 2 * f.k);
+    // From its pin on the board to just left of the view's centre, flipped.
+    cards[f.index].matrix.decompose(tmp.p, tmp.q, tmp.s);
+    camera.getWorldDirection(tmp.fwd);
+    tmp.right.crossVectors(tmp.fwd, camera.up).normalize();
+    const wide = camera.aspect > 1.2;
+    tmp.to.copy(camera.position).addScaledVector(tmp.fwd, wide ? 0.3 : 0.42).addScaledVector(tmp.right, wide ? -0.05 : 0);
+    if (!wide) tmp.to.addScaledVector(tmp.up.copy(camera.up).applyQuaternion(camera.quaternion), 0.075);
+    tmp.tq.copy(camera.quaternion).multiply(tmp.flip);
+    flyer.position.lerpVectors(tmp.p, tmp.to, e);
+    flyer.position.z += Math.sin(e * Math.PI) * 0.06;
+    flyer.quaternion.slerpQuaternions(tmp.q, tmp.tq, e);
+    flyer.scale.setScalar(1);
+    if (want) desk.held = flyer.position;
+    if (target === 0 && f.k < 0.01) {
+      flyer.visible = false;
+      mesh.setMatrixAt(f.index, cards[f.index].matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+      f.index = -1;
+      f.id = null;
+    }
+  });
+
   return (
     <group>
       <primitive object={board} />
-      <primitive object={mesh} />
+      <primitive object={mesh} onClick={(e) => {
+        if (e.instanceId === undefined || e.delta > 6) return;
+        e.stopPropagation();
+        desk.activate('corkboard', { card: cards[e.instanceId].id });
+      }} />
       <primitive object={pins} />
+      <primitive object={flyer} />
     </group>
   );
 }

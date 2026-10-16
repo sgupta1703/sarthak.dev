@@ -57,12 +57,14 @@ export default function CameraDirector() {
 
   useEffect(() => {
     desk.controls = controls.current;
+    desk.camera = camera;
     desk.place = (pose) => { free(); camera.fov = pose.fov; camera.updateProjectionMatrix(); place(pose.position, pose.target); };
     desk.pose = (id) => computePose(id, camera.aspect);
     desk.focus = (id, { instant = false } = {}) => {
       const state = useDesk.getState();
       if (state.phase !== 'ready') return;
       const target = POSES[id] ? id : 'overview';
+      if (target === 'overview') { desk.cancelPending?.(); desk.closeDetail?.(); }
       const pose = computePose(target, camera.aspect);
       useDesk.setState({ focus: target, hovered: null });
       desk.bridge?.setFocus(target);
@@ -91,7 +93,11 @@ export default function CameraDirector() {
       };
       useDesk.setState({ transit: true });
     };
-    desk.back = () => desk.focus('overview');
+    desk.back = () => {
+      desk.cancelPending?.();
+      desk.closeDetail?.();
+      desk.focus('overview');
+    };
     // The morph hands the camera over once it lands.
     desk.settle = () => { flight.current = null; arrive(useDesk.getState().focus); };
   });
@@ -146,7 +152,22 @@ export default function CameraDirector() {
       return;
     }
     const s = useDesk.getState();
-    if (s.phase !== 'ready' || s.focus !== 'overview' || s.reducedMotion) return;
+    if (s.phase !== 'ready') return;
+    if (s.focus !== 'overview') {
+      // Keep the object clear of the detail panel: left of it on wide screens,
+      // above the bottom sheet on phones.
+      if (s.transit) return;
+      const d = camera.position.distanceTo(c.getTarget(t));
+      const h = 2 * d * Math.tan((camera.fov * Math.PI) / 360);
+      const w = h * camera.aspect;
+      const open = s.panel && !s.inspect && !s.card;
+      const ox = open && !s.portrait && camera.aspect > 1.2 ? w * 0.15 : 0;
+      // camera-controls applies focal y inverted: positive lifts the subject.
+      const oy = open && (s.portrait || camera.aspect <= 1.2) ? h * 0.27 : 0;
+      c.setFocalOffset(ox, oy, 0, !s.reducedMotion);
+      return;
+    }
+    if (s.reducedMotion) return;
     // Breathing drift plus a degree or two of pointer (or tilt) parallax.
     const time = state.clock.elapsedTime;
     const px = (s.portrait ? gyro.current.x : state.pointer.x) * 0.035 + Math.sin(time * 0.21) * 0.01;

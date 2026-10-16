@@ -33,7 +33,9 @@ export default function Effects() {
       const focused = s.focus !== 'overview' && !s.transit && !s.reducedMotion;
       const want = focused ? 2.2 : 0;
       dof.current.bokehScale += (want - dof.current.bokehScale) * Math.min(1, dt * 3);
-      desk.controls?.getTarget(focusTarget);
+      // Focus on what's in hand (a card, the sub), otherwise on the camera's target.
+      if ((s.card || s.inspect) && desk.held) focusTarget.copy(desk.held);
+      else desk.controls?.getTarget(focusTarget);
       dof.current.target = focusTarget;
     }
   });

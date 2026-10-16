@@ -146,6 +146,43 @@ export default function Lamp() {
     desk.lampTarget = target;
   }, [target]);
 
+  // Drag the shade to aim the light: sideways turns the base, up and down tips the head.
+  const drag = useRef(null);
+  useEffect(() => {
+    const move = (e) => {
+      const d = drag.current;
+      if (!d) return;
+      const pose = { ...(useDesk.getState().lampPose || LAMP_POSE) };
+      pose.yaw = Math.min(1.3, Math.max(0.12, pose.yaw - (e.clientX - d.x) * 0.005));
+      pose.head = Math.min(-1.5, Math.max(-2.75, pose.head + (e.clientY - d.y) * 0.005));
+      d.x = e.clientX;
+      d.y = e.clientY;
+      d.moved = true;
+      useDesk.setState({ lampPose: pose });
+    };
+    const up = () => {
+      if (!drag.current) return;
+      drag.current = null;
+      document.body.style.cursor = '';
+      if (useDesk.getState().focus === 'overview' && desk.controls) desk.controls.enabled = true;
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+  }, []);
+  const headEvents = {
+    onPointerOver: () => {
+      if (desk.controls) desk.controls.enabled = false;
+      if (!desk.lampHinted) { desk.lampHinted = true; desk.hint?.('Click the lamp to switch it. Drag the shade to aim it.'); }
+    },
+    onPointerOut: () => { if (!drag.current && useDesk.getState().focus === 'overview' && desk.controls) desk.controls.enabled = true; },
+    onPointerDown: (e) => {
+      if (useDesk.getState().phase !== 'ready') return;
+      drag.current = { x: e.clientX, y: e.clientY, moved: false };
+      document.body.style.cursor = 'grabbing';
+    },
+  };
+
   useFrame((state) => {
     const s = useDesk.getState();
     const pose = s.lampPose || LAMP_POSE;
@@ -195,7 +232,7 @@ export default function Lamp() {
           <group ref={elbowRef} position={[0, LOWER, 0]}>
             <primitive object={parts.upper} />
             <group ref={headRef} position={[0, UPPER, 0]}>
-              <primitive object={parts.head} />
+              <primitive object={parts.head} {...headEvents} />
               <mesh ref={bulbRef} position={[0, -0.05, 0]} material={bulbOn}>
                 <sphereGeometry args={[0.022, 20, 14]} />
               </mesh>

@@ -1,18 +1,19 @@
 import { useGLTF } from '@react-three/drei';
-import Room from './Room';
+import Room, { Window } from './Room';
 import Monitor from './Monitor';
 import Keyboard from './Keyboard';
 import Laptop from './Laptop';
 import Phone from './Phone';
 import DevBoard from './DevBoard';
 import Lamp from './Lamp';
-import Shelf from './Shelf';
+import Shelf, { Trophy, FilmReel, ShelfSub } from './Shelf';
 import Corkboard from './Corkboard';
 import Books from './Books';
-import Props from './Props';
+import { Cans, Duck, Headphones, Mouse, Mug, Notebook, Notepad, Rolodex, Stationery, Sticky } from './Props';
 import Furniture from './Furniture';
 import Lighting from '../systems/Lighting';
 import Effects from '../systems/Effects';
+import { Hotspot } from '../systems/Hotspots';
 
 // Start fetching the few downloaded models as soon as this chunk evaluates.
 for (const name of ['duck', 'plant', 'succulent', 'stationery']) useGLTF.preload(`/3d/models/${name}.glb`, false, true);
@@ -22,16 +23,29 @@ export default function Scene() {
     <>
       <Lighting />
       <Room />
-      <Monitor />
-      <Keyboard />
-      <Laptop />
-      <Phone />
-      <DevBoard />
-      <Lamp />
+      <Hotspot id="window"><Window /></Hotspot>
+      <Hotspot id="monitor" anchorOffset={[0, 0.02, 0]}><Monitor /></Hotspot>
+      <Hotspot id="keyboard"><Keyboard /></Hotspot>
+      <Hotspot id="laptop"><Laptop /></Hotspot>
+      <Hotspot id="phone"><Phone /></Hotspot>
+      <Hotspot id="devboard"><DevBoard /></Hotspot>
+      <Hotspot id="lamp"><Lamp /></Hotspot>
       <Shelf />
-      <Corkboard />
-      <Books />
-      <Props />
+      <Hotspot id="shelf"><ShelfSub /></Hotspot>
+      <Hotspot id="trophy"><Trophy /></Hotspot>
+      <Hotspot id="filmreel"><FilmReel /></Hotspot>
+      <Hotspot id="corkboard"><Corkboard /></Hotspot>
+      <Hotspot id="books"><Books /></Hotspot>
+      <Hotspot id="notebook"><Notebook /></Hotspot>
+      <Hotspot id="sticky" anchorOffset={[0, 0.01, 0]}><Sticky /></Hotspot>
+      <Hotspot id="rolodex"><Rolodex /></Hotspot>
+      <Hotspot id="headphones"><Headphones /></Hotspot>
+      <Mug />
+      <Cans />
+      <Notepad />
+      <Mouse />
+      <Duck />
+      <Stationery />
       <Furniture />
       <Effects />
     </>

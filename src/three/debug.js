@@ -1,4 +1,5 @@
 import { desk, useDesk } from './store';
+import { hotspots } from './systems/hotspotRegistry';
 
 /* window.__desk: a small handle for the screenshot harness and for poking at
    the scene from the console. Read-only state plus the public actions. */
@@ -7,6 +8,9 @@ export function installDebug() {
     get ready() { return useDesk.getState().phase === 'ready'; },
     get state() { return useDesk.getState(); },
     focus: (id, opts) => desk.focus(id, opts),
+    activate: (id, opts) => desk.activate?.(id, opts),
+    hover: (id) => useDesk.setState({ hovered: id }),
+    anchors: () => Object.fromEntries([...hotspots.values()].map((h) => [h.id, h.anchor && h.anchor.toArray().map((n) => +n.toFixed(2))])),
     idle: () => {
       const s = useDesk.getState();
       return s.phase === 'ready' && !s.transit;

@@ -19,7 +19,7 @@ function FocusLight() {
     const s = useDesk.getState();
     const want = s.phase === 'ready' && s.focus !== 'overview' && !s.transit ? 1 : 0;
     state.level += (want - state.level) * Math.min(1, dt * 2.2);
-    state.offset.set(0.22, 0.2, 0.05).applyMatrix4(camera.matrixWorld);
+    state.offset.set(0.55, 0.42, 0.1).applyMatrix4(camera.matrixWorld);
     light.current.position.copy(state.offset);
     light.current.intensity = 0.32 * state.level * fx.light * (s.lightsOut ? 0.3 : 1);
   });

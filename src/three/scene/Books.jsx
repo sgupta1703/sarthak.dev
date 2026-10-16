@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { BoxGeometry, CanvasTexture, Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three';
 import { DESK, SPOTS } from '../config';
 import { procedural } from '../materials/procedural';
 import { bookList } from './bookList';
-import { desk } from '../store';
+import { desk, useDesk } from '../store';
 
 const ROW = 96;
 
@@ -103,5 +104,34 @@ export default function Books() {
     document.fonts?.ready.then(() => { atlas.paint(); atlas.tex.needsUpdate = true; });
   }, [mesh, books, placements, atlas]);
 
-  return <primitive object={mesh} />;
+  // The picked book slides out of the stack, toward you.
+  const slide = useRef(placements.map(() => 0));
+  const o = useMemo(() => new Object3D(), []);
+  useFrame((_, dt) => {
+    const picked = useDesk.getState().book;
+    let moved = false;
+    placements.forEach((p, i) => {
+      const want = picked === i ? 1 : 0;
+      const k = slide.current[i];
+      if (Math.abs(want - k) < 0.001) return;
+      slide.current[i] = k + (want - k) * Math.min(1, dt * 7);
+      const e = slide.current[i];
+      o.position.set(p.x + Math.sin(p.rot) * 0.11 * e, p.y, p.z + Math.cos(p.rot) * 0.11 * e);
+      o.rotation.set(0, p.rot + e * 0.12, 0);
+      o.scale.set(...p.size);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+      moved = true;
+    });
+    if (moved) mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <primitive object={mesh} onClick={(e) => {
+      if (e.instanceId === undefined || e.delta > 6) return;
+      e.stopPropagation();
+      const current = useDesk.getState().book;
+      desk.activate('books', { book: current === e.instanceId ? null : e.instanceId });
+    }} />
+  );
 }

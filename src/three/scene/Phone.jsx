@@ -7,6 +7,7 @@ import { metal, solid } from '../materials/library';
 import { desk, useDesk } from '../store';
 import { fx } from '../fx';
 import { drawLockScreen } from './screens/phone';
+import { DEMO_LENGTH, drawPhoneDemo, drawPing } from './screens/phoneDemo';
 
 const PW = 0.0715;
 const PH = 0.151;
@@ -25,21 +26,59 @@ export default function Phone() {
     canvas.height = 1012;
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
-    const material = new MeshStandardMaterial({ color: new Color('#000000'), roughness: 0.06, metalness: 0.0, emissive: new Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0 });
+    const material = new MeshStandardMaterial({ color: new Color('#000000'), roughness: 0.58, metalness: 0.0, emissive: new Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0 });
     return { body, screen: { canvas, tex, material } };
   }, []);
 
+  const playback = useMemo(() => ({ start: 0, playing: false, resolve: null }), []);
+
   useEffect(() => {
     const ctx = screen.canvas.getContext('2d');
-    const paint = () => { drawLockScreen(ctx, screen.canvas.width, screen.canvas.height); screen.tex.needsUpdate = true; };
+    const { width: w, height: h } = screen.canvas;
+    const paint = () => { if (!playback.playing) { drawLockScreen(ctx, w, h); screen.tex.needsUpdate = true; } };
     paint();
     document.fonts?.ready.then(paint);
-    const id = setInterval(() => { if (!desk.phoneScreen?.busy) paint(); }, 15000);
-    desk.phoneScreen = { ...screen, ctx, paint, busy: false };
-    return () => { clearInterval(id); screen.tex.dispose(); screen.material.dispose(); };
-  }, [screen]);
+    const id = setInterval(paint, 15000);
+    desk.phoneDemo = {
+      play() {
+        playback.resolve?.(false);
+        playback.start = performance.now();
+        playback.playing = true;
+        desk.sfx?.notify();
+        return new Promise((resolve) => { playback.resolve = resolve; });
+      },
+      stop() {
+        playback.playing = false;
+        playback.resolve?.(false);
+        playback.resolve = null;
+        drawLockScreen(ctx, w, h);
+        screen.tex.needsUpdate = true;
+      },
+    };
+    // Now and then a notification lights the phone for a moment.
+    const ping = setInterval(() => {
+      const s = useDesk.getState();
+      if (s.phase !== 'ready' || s.phoneAwake || s.focus !== 'overview' || document.hidden) return;
+      drawPing(ctx, w, h);
+      screen.tex.needsUpdate = true;
+      useDesk.setState({ phonePing: true });
+      desk.sfx?.notify(0.35);
+      setTimeout(() => { useDesk.setState({ phonePing: false }); setTimeout(paint, 600); }, 3200);
+    }, 52000);
+    return () => { clearInterval(id); clearInterval(ping); screen.tex.dispose(); screen.material.dispose(); };
+  }, [screen, playback]);
 
   useFrame((state, dt) => {
+    if (playback.playing) {
+      const t = (performance.now() - playback.start) / 1000;
+      drawPhoneDemo(screen.canvas.getContext('2d'), screen.canvas.width, screen.canvas.height, Math.min(t, DEMO_LENGTH));
+      screen.tex.needsUpdate = true;
+      if (t >= DEMO_LENGTH) {
+        playback.playing = false;
+        playback.resolve?.(true);
+        playback.resolve = null;
+      }
+    }
     // Asleep the glass stays dark; awake (or a notification) it glows.
     const s = useDesk.getState();
     const target = s.phoneAwake ? 1 : s.phonePing ? 0.75 : 0;

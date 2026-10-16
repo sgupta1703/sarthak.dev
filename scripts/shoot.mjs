@@ -168,12 +168,21 @@ for (const [width, height] of sizes) {
     }
     await sleep(Number(args.settle || 4000));
     for (const pose of poses) {
-      if (pose !== 'current') {
+      if (pose.startsWith('@')) {
+        // @id or @id:{json opts} activates the object (behaviour + panel), not just the camera.
+        const [id, opts] = pose.slice(1).split(/:(.+)/);
+        await page.evaluate(([i, o]) => window.__desk.activate(i, o ? JSON.parse(o) : {}), [id, opts]);
+        await page.waitForFunction(() => window.__desk.idle(), null, { timeout: 20000 }).catch(() => {});
+        await sleep(Number(args.poseSettle || 1200));
+      } else if (pose.startsWith('~')) {
+        await page.evaluate((id) => window.__desk.hover(id), pose.slice(1));
+        await sleep(600);
+      } else if (pose !== 'current') {
         await page.evaluate((id) => window.__desk.focus(id, { instant: false }), pose);
         await page.waitForFunction(() => window.__desk.idle(), null, { timeout: 20000 }).catch(() => {});
         await sleep(Number(args.poseSettle || 1200));
       }
-      await page.screenshot({ path: join(out, `3d-${tag}-${pose}.png`) });
+      await page.screenshot({ path: join(out, `3d-${tag}-${pose.replace(/[^\w-]/g, '_').slice(0, 40)}.png`) });
     }
     if (args.stats) console.log(tag, 'stats', JSON.stringify(await page.evaluate(() => window.__desk.stats())));
     if (args.exit) {

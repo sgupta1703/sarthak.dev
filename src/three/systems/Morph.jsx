@@ -137,7 +137,7 @@ export default function Morph({ open, session }) {
         if (!alive()) return;
         useDesk.setState({ phase: 'ready', focus: 'overview' });
         desk.settle?.();
-        if (session.focus) setTimeout(() => desk.focus(session.focus), 250);
+        if (session.focus) setTimeout(() => (desk.activate ? desk.activate(session.focus) : desk.focus(session.focus)), 250);
         return;
       }
 

@@ -9,6 +9,9 @@ import FrameStats from './systems/FrameStats';
 import TerminalSystem from './systems/TerminalSystem';
 import TerminalInput from './ui/TerminalInput';
 import Palette from './ui/Palette';
+import Panel from './ui/Panel';
+import { Beacons, HotspotNav, HoverLabel, Toasts } from './ui/Overlay';
+import { installInteraction } from './systems/interaction';
 import Hud from './ui/Hud';
 import Loader from './ui/Loader';
 import { installDebug } from './debug';
@@ -27,10 +30,23 @@ export default function Experience({ open, session, bridge }) {
     portrait();
     window.addEventListener('resize', portrait);
     const uninstall = installDebug();
+    const uninteract = installInteraction();
     return () => {
       window.removeEventListener('resize', portrait);
       uninstall();
+      uninteract();
     };
+  }, []);
+
+  // iOS asks before sharing device orientation; the first tap on the desk asks.
+  useEffect(() => {
+    const ask = () => {
+      const request = window.DeviceOrientationEvent?.requestPermission;
+      if (typeof request === 'function') request.call(window.DeviceOrientationEvent).catch(() => {});
+    };
+    const el = root.current;
+    el.addEventListener('touchend', ask, { once: true });
+    return () => el.removeEventListener('touchend', ask);
   }, []);
 
   // Wheel and touch over the desk must never scroll the hidden page.
@@ -77,7 +93,12 @@ export default function Experience({ open, session, bridge }) {
         <Morph open={open} session={session} />
         <FrameStats />
       </Canvas>
+      <HoverLabel />
+      <Beacons />
+      <Panel />
+      <Toasts />
       <Hud />
+      <HotspotNav />
       <TerminalInput />
       <Palette />
       <Loader />

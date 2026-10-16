@@ -111,7 +111,8 @@ export function MoonPatches() {
   );
 }
 
-function Glass() {
+/* The window pane, a hotspot of its own. */
+export function Window() {
   const material = useMemo(() => createGlassMaterial(), []);
   useFrame((state) => {
     const u = material.uniforms;
@@ -135,7 +136,6 @@ export default function Room() {
     <group>
       <primitive object={shell} />
       <primitive object={deskFrame} />
-      <Glass />
       <MoonPatches />
     </group>
   );
