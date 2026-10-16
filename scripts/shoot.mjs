@@ -148,6 +148,7 @@ for (const [width, height] of sizes) {
       console.log(`[${tag}] state:`, await page.evaluate(() => JSON.stringify(window.__desk?.state ?? null, (k, v) => (typeof v === 'function' ? undefined : v))));
       throw error;
     }
+    if (args.set) await page.evaluate((patch) => window.__desk.set(JSON.parse(patch)), args.set);
     await sleep(Number(args.settle || 4000));
     for (const pose of poses) {
       if (pose !== 'current') {

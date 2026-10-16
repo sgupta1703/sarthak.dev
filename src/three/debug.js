@@ -13,10 +13,9 @@ export function installDebug() {
     },
     exit: () => desk.bridge?.requestExit(),
     run: (command) => desk.terminal?.run(command),
-    stats: () => {
-      const info = desk.gl?.info;
-      return info && { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs?.length };
-    },
+    set: (patch) => useDesk.setState(patch),
+    // Per-frame totals across every pass (shadows, scene, effects), from FrameStats.
+    stats: () => desk.frameStats,
   };
   window.__desk = api;
   return () => { if (window.__desk === api) delete window.__desk; };

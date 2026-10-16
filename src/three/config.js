@@ -17,7 +17,7 @@ export const SPOTS = {
   phone: [0.36, DESK.top, 0.22],
   notebook: [0.57, DESK.top, 0.22],
   rolodex: [0.77, DESK.top, 0.17],
-  mug: [-0.56, DESK.top, 0.19],
+  mug: [-0.53, DESK.top, 0.235],
   notepad: [-0.36, DESK.top, 0.26],
   devboard: [-0.64, DESK.top, -0.02],
   lamp: [-0.66, DESK.top, -0.3],
@@ -26,15 +26,15 @@ export const SPOTS = {
   duck: [0.2, DESK.top, -0.17],
   cans: [-0.38, DESK.top, -0.3],
   shelf: [-0.37, 1.62, -0.36],
-  sub: [-0.58, 1.62, -0.35],
-  trophy: [-0.2, 1.62, -0.35],
-  filmreel: [-0.02, 1.62, -0.35],
+  sub: [-0.62, 1.62, -0.35],
+  trophy: [-0.33, 1.62, -0.35],
+  filmreel: [-0.17, 1.62, -0.35],
   corkboard: [0.58, 1.36, ROOM.back],
-  clock: [1.08, 1.8, ROOM.back],
+  clock: [-1.07, 1.86, ROOM.back],
   bin: [-1.0, 0, 0.44],
   plant: [-1.08, 0, -0.24],
   pc: [1.08, 0, -0.12],
-  chair: [0.66, 0, 0.84],
+  chair: [1.82, 0, 0.62],
 };
 
 /* Camera poses. Focus poses aim at `target` from direction `dir` and back
@@ -42,7 +42,7 @@ export const SPOTS = {
    any aspect ratio. Overview is authored per orientation. */
 export const OVERVIEW = {
   landscape: { position: [0.58, 1.5, 2.3], target: [-0.22, 1.1, -0.18], fov: 40 },
-  portrait: { position: [0.5, 1.62, 2.95], target: [-0.22, 1.08, -0.18], fov: 58 },
+  portrait: { position: [0.26, 2.08, 2.75], target: [-0.08, 1.0, -0.16], fov: 50 },
 };
 
 export const POSES = {
@@ -57,14 +57,18 @@ export const POSES = {
   notebook: { target: [0.57, 0.76, 0.22], dir: [0.05, 0.92, 0.38], radius: 0.14 },
   rolodex: { target: [0.77, 0.81, 0.17], dir: [-0.2, 0.42, 0.88], radius: 0.12 },
   sticky: { target: [0.17, 0.93, -0.22], dir: [0, 0.1, 1], radius: 0.09 },
-  headphones: { target: [0.73, 0.93, -0.33], dir: [-0.15, 0.2, 0.97], radius: 0.18 },
+  headphones: { target: [0.73, 0.9, -0.33], dir: [0.78, 0.22, 0.58], radius: 0.19 },
   lamp: { target: [-0.5, 1.05, -0.2], dir: [0.45, 0.2, 0.87], radius: 0.38 },
-  trophy: { target: [-0.2, 1.72, -0.35], dir: [0.1, 0, 1], radius: 0.16 },
-  filmreel: { target: [-0.02, 1.71, -0.35], dir: [0.1, 0, 1], radius: 0.14 },
+  trophy: { target: [-0.33, 1.7, -0.35], dir: [0.1, 0, 1], radius: 0.15 },
+  filmreel: { target: [-0.17, 1.69, -0.35], dir: [0.1, 0, 1], radius: 0.13 },
   window: { target: [-1.3, 1.5, 0.3], dir: [0.98, -0.04, 0.2], radius: 0.62 },
 };
 
 export const POSE_ORDER = ['monitor', 'keyboard', 'phone', 'notebook', 'rolodex', 'laptop', 'books', 'headphones', 'corkboard', 'shelf', 'trophy', 'filmreel', 'sticky', 'lamp', 'devboard', 'window'];
+
+/* Lamp joints (radians): base yaw, then each arm's lean from vertical toward
+   the desk. The head's angle folds it back so the bulb points down and forward. */
+export const LAMP_POSE = { yaw: 0.62, shoulder: 0.3, elbow: 1.2, head: -2.12 };
 
 /* Warm 2700K lamp, cool monitor, moonlight. */
 export const COLORS = {
@@ -75,7 +79,7 @@ export const COLORS = {
 };
 
 export const QUALITY = {
-  high: { dpr: [1, 2], shadowMap: 2048, post: 'full', volumetrics: true, rain: true, msaa: 4 },
+  high: { dpr: [1, 2], shadowMap: 2048, post: 'full', volumetrics: true, rain: true, msaa: 0 },
   mid: { dpr: [1, 1.5], shadowMap: 1024, post: 'bloom', volumetrics: true, rain: true, msaa: 0 },
   low: { dpr: [1, 1], shadowMap: 0, post: 'none', volumetrics: false, rain: false, msaa: 0 },
 };

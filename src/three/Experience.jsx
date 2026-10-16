@@ -5,6 +5,7 @@ import { desk, useDesk } from './store';
 import Scene from './scene/Scene';
 import Morph from './systems/Morph';
 import CameraDirector from './systems/CameraDirector';
+import FrameStats from './systems/FrameStats';
 import Hud from './ui/Hud';
 import Loader from './ui/Loader';
 import { installDebug } from './debug';
@@ -58,6 +59,7 @@ export default function Experience({ open, session, bridge }) {
         </Suspense>
         <CameraDirector />
         <Morph open={open} session={session} />
+        <FrameStats />
       </Canvas>
       <Hud />
       <Loader />
