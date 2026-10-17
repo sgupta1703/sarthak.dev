@@ -3,6 +3,7 @@ import { motion as Motion, useScroll, useTransform } from 'framer-motion';
 import { useSite } from '../context';
 import { PROFILE } from '../data';
 import { toast } from '../actions';
+import { whenScrollSettles } from '../hooks';
 
 /* pdf.js loads only when the viewer approaches the viewport. */
 let pdfjsPromise = null;
@@ -50,14 +51,14 @@ export default function ResumeViewer() {
   const y = useTransform(scrollYProgress, [0, 0.5, 1], [170, 65, 0]);
   const opacity = useTransform(scrollYProgress, [0, 0.25, 1], [0.35, 1, 1]);
 
-  // Load the document when the viewer gets close.
+  // Load the document when the viewer gets close, in the first pause in
+  // scrolling: compiling pdf.js mid-glide drops frames.
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return undefined;
     let cancelled = false;
-    const io = new IntersectionObserver(async ([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
+    let cancelWait = () => {};
+    const load = async () => {
       setStatus('loading');
       try {
         const lib = await loadPdfjs();
@@ -71,9 +72,14 @@ export default function ResumeViewer() {
       } catch {
         if (!cancelled) setStatus('error');
       }
-    }, { rootMargin: '900px 0px' });
+    };
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      cancelWait = whenScrollSettles(load);
+    }, { rootMargin: '1600px 0px' });
     io.observe(el);
-    return () => { cancelled = true; io.disconnect(); };
+    return () => { cancelled = true; io.disconnect(); cancelWait(); };
   }, []);
 
   // Fit width follows the container.
@@ -125,10 +131,10 @@ export default function ResumeViewer() {
 
   }, [fitWidth, zoom]);
 
+  // Drawing the page and building its text layer are the heaviest steps: same pause rule.
   useEffect(() => {
     if (status !== 'ready') return undefined;
-    const t = setTimeout(render, 60);
-    return () => clearTimeout(t);
+    return whenScrollSettles(render, 150);
   }, [status, render]);
 
   // Build the extra, large PDF canvas only when magnification is requested.

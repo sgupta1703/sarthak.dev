@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { frame, cancelFrame } from 'framer-motion';
 import { stage } from '../stage';
+import { frameTime } from '../hooks';
 
 /* ─── Main cloud shader ──────────────────────────────────────────────────────
    Each point blends from its slot in shape A to its slot in shape B. Midway it
@@ -371,12 +372,14 @@ function RenderActivity({ reducedMotion, shapes, indexRef, scrollRef, palette })
     const events = ['scroll', 'pointermove', 'resize', 'visibilitychange'];
     events.forEach((event) => window.addEventListener(event, wake, { passive: true }));
     let paused = false;
-    const draw = ({ timestamp }) => {
+    let scrolledAt = -Infinity;
+    const draw = () => {
+      const timestamp = frameTime();
       if (document.hidden) return;
       // The 3D desk covers the page; redraw once it hands the page back.
       if (stage.paused) { paused = true; return; }
       if (paused) { paused = false; dirty.current = true; }
-      if (lastScroll !== scrollRef.current || lastIndex !== indexRef.current) dirty.current = true;
+      if (lastScroll !== scrollRef.current || lastIndex !== indexRef.current) { dirty.current = true; scrolledAt = timestamp; }
       lastScroll = scrollRef.current;
       lastIndex = indexRef.current;
       const s = Math.max(0, Math.min(shapes.length - 1, lastIndex));
@@ -386,7 +389,10 @@ function RenderActivity({ reducedMotion, shapes, indexRef, scrollRef, palette })
       const background = (a.kind === 'ambient' && (b.kind === 'ambient' || t === 0)) || (b.kind === 'ambient' && t === 1);
       const animated = (a.animated && t < 1) || (b.animated && t > 0);
       if (!(dirty.current || (!reducedMotion && (animated || timestamp < awakeUntil)))) return;
-      if (!reducedMotion && background && timestamp - lastDraw < 1000 / 30) return;
+      // A still page can watch the galaxy turn at 30fps; while the page moves
+      // it keeps the full rate, or it steps visibly against the text.
+      const settled = timestamp - scrolledAt > 250;
+      if (!reducedMotion && background && settled && timestamp - lastDraw < 1000 / 30) return;
       dirty.current = false;
       lastDraw = timestamp;
       advance(Math.max(0, timestamp - origin.current) / 1000, false);
