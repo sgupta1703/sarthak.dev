@@ -24,6 +24,7 @@
 .desk-btn:hover { border-color: color-mix(in srgb, var(--desk-accent) 55%, transparent); color: #fff; }
 .desk-btn:focus-visible { outline: 2px solid var(--desk-accent); outline-offset: 3px; }
 .desk-btn kbd { font: inherit; font-size: 0.66rem; color: var(--desk-dim); border: 1px solid var(--desk-line); border-radius: 5px; padding: 1px 5px; }
+@media (hover: none) { .desk-btn kbd { display: none; } }
 .desk-exit { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); }
 .desk-back { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); }
 .desk-sound { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }

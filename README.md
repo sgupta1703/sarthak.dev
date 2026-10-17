@@ -1,5 +1,105 @@
 sarthakg.dev
 
+## Run it
+
+```
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
+npm run preview    # serve dist/ (no /api/guide: JARVIS answers offline)
+npm run lint
+```
+
+Deployed on Vercel with zero config: `dist/` is the static site and
+`api/guide.js` becomes a serverless function.
+
+## View in 3D
+
+The **View in 3D** button (nav and hero, or "View in 3D" in the Ctrl+K
+palette) morphs the page into a monitor on a desk at 2am. Every object opens
+part of the portfolio, the monitor is a working terminal, and JARVIS answers
+questions typed into it.
+
+- Links: `/?view=3d` opens the desk directly; `/?view=3d&focus=phone` opens
+  it looking at an object (any id from `src/content/desk.js`). The browser's
+  back button leaves the desk.
+- The 2D page never downloads three.js or the desk. Its code is fetched on
+  intent (hovering, focusing or touching the button) and lives in
+  `src/three/`; the physics engine loads only when a toy is first grabbed or
+  the notepad torn.
+- Without WebGL2 the button doesn't appear.
+- Everything on the desk is modeled and textured in code, except four small
+  CC0 models in `public/3d/models/`. All sound is synthesized. See
+  [ASSETS.md](ASSETS.md) for credits.
+
+### Quality
+
+The desk picks a tier from the GPU (detect-gpu, with its benchmark files
+self-hosted in `public/3d/benchmarks/`), then trades pixel ratio for frame
+rate as it runs and drops a tier only if that isn't enough.
+
+| Tier | Post-processing | Lamp shadows | Pixel ratio | Extras |
+| --- | --- | --- | --- | --- |
+| high | bloom, depth of field, grain, vignette, fringe | 2048 | up to 2 | light cone, dust, rain on glass |
+| mid | bloom, vignette | 1024 | up to 1.5 | light cone, dust, rain on glass |
+| low | none | baked contact shadows | 1 | none |
+
+`quality high|mid|low|auto` in the terminal pins or releases the tier (it's
+remembered), and `?quality=low` pins it for one visit. Rendering stops while
+the tab is hidden; after leaving, the desk stays parked for 45 seconds so a
+quick return is instant, then it is unmounted and its GPU memory released.
+
+### Debug mode
+
+In `npm run dev` only, add `?debug` (for example
+`http://localhost:5173/?view=3d&debug`) for r3f-perf's frame stats and a leva
+panel with tier, post-processing, exposure, lamp, lights, party mode and
+reduced motion. Neither library is in the production build.
+
+`window.__desk` is always there for poking at the scene from the console and
+for the test scripts: `__desk.focus('phone')`, `__desk.run('help')`,
+`__desk.stats()` (draw calls, triangles, textures and programs for the last
+frame), `__desk.state` and more (see `src/three/debug.js`).
+
+Test scripts (Playwright, against `npm run dev` on port 5199:
+`npx vite --port 5199 --host 127.0.0.1`):
+
+| Script | Checks |
+| --- | --- |
+| `node scripts/shoot.mjs --mode 3d --poses overview,monitor,…` | screenshots of each pose at 1440x900 and 390x844, console errors |
+| `node scripts/bundle-check.mjs` | after `npm run build`: the 2D page loads no desk code before intent |
+| `node scripts/physics-test.mjs` | grabbing and throwing, paper, easter eggs |
+| `node scripts/sound-test.mjs` | audio unlock, levels of every effect, on/off |
+| `node scripts/guide-test.mjs` | the JARVIS handler against a fake Gemini (no server needed) |
+| `node scripts/guide-ui-test.mjs` | asking JARVIS in the terminal |
+| `node scripts/quality-test.mjs` | tiers, hidden-tab pause, dispose and return, `?debug` |
+| `node scripts/mobile-test.mjs` | taps, the thumb HUD, typing on the monitor, dragging with a finger |
+
+### Add a project
+
+Append an entry to `PROJECTS` in
+[`src/content/portfolio.js`](src/content/portfolio.js), the single source of
+truth for both the 2D site and the desk:
+
+```js
+{
+  id: 'my-project',              // url-safe; used by `open my-project`
+  name: 'My Project',
+  visual: 'timeline',            // the 2D card's illustration (see the other entries)
+  period: '2026',
+  award: '1st Place',            // optional
+  stack: ['React', 'Node.js'],
+  desc: 'One sentence about it. **Bold** marks highlights.',
+  bullets: ['What you built.', 'What it achieved.'],
+}
+```
+
+That's all. It appears as a 2D card, as a card on the desk's corkboard,
+as `~/projects/my-project.md` in the terminal, under `open my-project`, and
+in JARVIS's answers, online and offline. The corkboard has room for eight
+cards and pins the first eight projects in the list; any beyond that are
+still everywhere else.
+
 ## JARVIS, the 3D desk's guide
 
 In View in 3D, anything typed into the monitor's terminal that isn't a

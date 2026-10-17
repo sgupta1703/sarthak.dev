@@ -6,6 +6,9 @@ import { toast } from '../site/actions';
 import './view3d.css';
 
 const Experience = lazy(loadExperience);
+// After leaving, the desk stays parked this long so a quick return is
+// instant; then it's unmounted and its GPU memory released.
+const DISPOSE_AFTER = 45000;
 const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 class Boundary extends Component {
@@ -26,10 +29,12 @@ export default function View3DHost() {
   const isOpen = useRef(false);
   const pushed = useRef(false);
   const opener = useRef(null);
+  const disposeTimer = useRef(0);
 
   const start = useCallback(async ({ focus = null, direct = false, fromHistory = false } = {}) => {
     if (busy.current || isOpen.current || !supportsWebGL2()) return;
     busy.current = true;
+    clearTimeout(disposeTimer.current);
     opener.current = document.activeElement;
     const reduced = prefersReduced();
     const morph = !direct && !reduced;
@@ -67,8 +72,10 @@ export default function View3DHost() {
       if (want && !isOpen.current) start({ focus: want.focus, fromHistory: true });
       else if (!want && isOpen.current) { pushed.current = false; close(); }
     };
+    const onDispose = () => { if (!isOpen.current && !busy.current) setSession(null); };
     window.addEventListener('desk:open', onOpen);
     window.addEventListener('popstate', onPop);
+    window.addEventListener('desk:dispose', onDispose);
     // Deep links (?view=3d&focus=shelf) skip the morph: there's no page to capture yet.
     const want = readDeskUrl();
     if (want) {
@@ -78,6 +85,8 @@ export default function View3DHost() {
     return () => {
       window.removeEventListener('desk:open', onOpen);
       window.removeEventListener('popstate', onPop);
+      window.removeEventListener('desk:dispose', onDispose);
+      clearTimeout(disposeTimer.current);
     };
   }, [start, close]);
 
@@ -107,6 +116,8 @@ export default function View3DHost() {
     },
     exited() {
       isOpen.current = false;
+      clearTimeout(disposeTimer.current);
+      disposeTimer.current = setTimeout(() => window.dispatchEvent(new Event('desk:dispose')), DISPOSE_AFTER);
       const target = opener.current?.isConnected ? opener.current : document.querySelector('[data-view3d]');
       target?.focus?.({ preventScroll: true });
     },

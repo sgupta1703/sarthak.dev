@@ -241,7 +241,8 @@ function startLoops() {
 
 /* Create the context (inside a gesture) and attach the listener to the camera. */
 export function initSound(camera) {
-  if (ctx) return;
+  // A desk mounted again after being disposed: same context, new camera.
+  if (ctx) { if (listener.parent !== camera) camera.add(listener); applySound(); return; }
   listener = new AudioListener();
   camera.add(listener);
   ctx = listener.context;

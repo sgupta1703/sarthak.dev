@@ -26,7 +26,8 @@ export const useDesk = create((set, get) => ({
   inspect: false,         // SubjuGator held in front of the camera
   card: null,             // project id of the corkboard card in hand
   book: null,             // book pulled from the stack
-  quality: 'high',
+  quality: ['high', 'mid', 'low'].includes(saved.quality) ? saved.quality : 'high',
+  qualityMode: ['high', 'mid', 'low'].includes(saved.quality) ? saved.quality : 'auto',
   reducedMotion: false,
   portrait: false,
   postOn: false,          // effects run once the screen has switched to the terminal
@@ -46,6 +47,7 @@ export const useDesk = create((set, get) => ({
 
   set: (patch) => set(patch),
   setSound(on) { save({ sound: on }); set({ sound: on }); },
+  setQualityMode(mode) { save({ quality: mode }); set(mode === 'auto' ? { qualityMode: mode } : { qualityMode: mode, quality: mode }); },
   markVisited() { save({ visited: true }); set({ firstVisit: false }); },
   unlock(id) {
     const { achievements } = get();

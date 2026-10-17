@@ -4,7 +4,7 @@ import { VFS, completions, isDir, isFile, isResearch, list, pretty, resolve } fr
 import { formatDoc } from './format';
 import { levenshtein, tokenize } from './shell';
 import { banner } from './boot';
-import { desk } from '../store';
+import { desk, useDesk } from '../store';
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9@. -]/g, '').trim();
 
@@ -55,7 +55,7 @@ export function createCommands(shell, act) {
           ['explore', ['ls', 'cd', 'cat', 'open', 'projects', 'experience', 'research', 'skills', 'awards', 'education']],
           ['about me', ['whoami', 'neofetch', 'resume', 'contact']],
           ['ask', ['ask', 'voice']],
-          ['desk', ['sound', 'lights', 'tidy', 'achievements', 'credits', 'exit']],
+          ['desk', ['sound', 'lights', 'quality', 'tidy', 'achievements', 'credits', 'exit']],
           ['shell', ['clear', 'history', 'pwd', 'echo', 'date']],
         ];
         for (const [title, names] of groups) {
@@ -197,6 +197,19 @@ export function createCommands(shell, act) {
         p(v === 'on' ? 'voice on. JARVIS will read its answers aloud.' : 'voice off', 'green');
       },
     },
+    quality: {
+      desc: 'render quality: high|mid|low|auto',
+      run([v]) {
+        const s = useDesk.getState();
+        if (!v) {
+          const gpu = desk.gpu?.gpu ? ` · ${desk.gpu.gpu}` : '';
+          return p([[{ t: 'quality ', c: 'dim' }, { t: s.quality, c: 'accent' }, { t: ` (${s.qualityMode === 'auto' ? 'auto' : 'pinned'}) · ${desk.dpr ?? 1}x${gpu}`, c: 'dim' }], [{ t: 'usage: ', c: 'dim' }, ...hint('quality high'), { t: ' | mid | low | auto', c: 'dim' }]]);
+        }
+        if (!['high', 'mid', 'low', 'auto'].includes(v)) return p([[{ t: 'usage: ', c: 'dim' }, ...hint('quality high'), { t: ' | mid | low | auto', c: 'dim' }]]);
+        s.setQualityMode(v);
+        p(v === 'auto' ? 'quality auto: picked for this GPU, adjusted as it runs' : `quality pinned to ${v}`, 'green');
+      },
+    },
     sound: {
       desc: 'sound on|off',
       run([v]) {
@@ -271,6 +284,7 @@ export function createCommands(shell, act) {
       if (['cd', 'ls', 'cat'].includes(cmd)) options = completions(arg, shell.cwd).filter((o) => cmd !== 'cd' || o.endsWith('/'));
       else if (cmd === 'open') options = [...new Set([...DESK_OBJECTS.map((o) => o.id), ...ITEM_SLUGS, 'linkedin', 'github', 'email'])].filter((o) => o.startsWith(arg.toLowerCase()));
       else if (cmd === 'sound' || cmd === 'lights' || cmd === 'voice') options = ['on', 'off'].filter((o) => o.startsWith(arg));
+      else if (cmd === 'quality') options = ['high', 'mid', 'low', 'auto'].filter((o) => o.startsWith(arg));
       return options.map((o) => head + o + (o.endsWith('/') ? '' : ' '));
     },
   };

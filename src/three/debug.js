@@ -21,6 +21,14 @@ export function installDebug() {
       const r = desk.root.getBoundingClientRect();
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     },
+    // Where a hotspot's middle is on screen, for tapping it in tests.
+    screenOf: (id) => {
+      const h = hotspots.get(id);
+      if (!h?.center || !desk.camera) return null;
+      const v = h.center.clone().project(desk.camera);
+      const r = desk.root.getBoundingClientRect();
+      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+    },
     anchors: () => Object.fromEntries([...hotspots.values()].map((h) => [h.id, h.anchor && h.anchor.toArray().map((n) => +n.toFixed(2))])),
     idle: () => {
       const s = useDesk.getState();
@@ -33,6 +41,7 @@ export function installDebug() {
     set: (patch) => useDesk.setState(patch),
     // Per-frame totals across every pass (shadows, scene, effects), from FrameStats.
     stats: () => desk.frameStats,
+    scene: () => desk.scene,
     sound: () => soundLevel(),
     sfx: (name, ...args) => desk.sfx?.[name]?.(...args),
   };

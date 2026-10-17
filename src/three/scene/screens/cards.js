@@ -5,6 +5,9 @@ import { PROJECTS } from '../../../content/portfolio.js';
    back shows the bullets (seen when a card flips). */
 export const CARD_COLS = 4;
 export const CARD_ROWS = 2;
+// The board has room for eight cards: the first eight projects get pinned.
+// The rest still have their 2D cards, files in ~/projects and JARVIS answers.
+export const PINNED = PROJECTS.slice(0, CARD_COLS * CARD_ROWS);
 export const CARD_PX = [512, 307];
 const BANDS = ['#e85d4a', '#3d8bd9', '#e8a33d', '#4aa772', '#9b6ad6', '#d9558b', '#3dbdc4', '#7a8a3d'];
 
@@ -85,7 +88,7 @@ export function drawCardAtlas(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#f6f1e4';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  PROJECTS.forEach((p, i) => {
+  PINNED.forEach((p, i) => {
     const cx = (i % CARD_COLS) * CARD_PX[0];
     const cy = Math.floor(i / CARD_COLS) * CARD_PX[1];
     drawCardFront(ctx, cx, cy, p, i);

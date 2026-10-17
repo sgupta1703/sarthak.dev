@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { AgXToneMapping, SRGBColorSpace } from 'three';
 import { desk, useDesk } from './store';
 import Scene from './scene/Scene';
@@ -8,6 +8,7 @@ import CameraDirector from './systems/CameraDirector';
 import FrameStats from './systems/FrameStats';
 import TerminalSystem from './systems/TerminalSystem';
 import SoundSystem from './systems/SoundSystem';
+import Quality from './systems/Quality';
 import TerminalInput from './ui/TerminalInput';
 import Palette from './ui/Palette';
 import Panel from './ui/Panel';
@@ -19,6 +20,13 @@ import Hud from './ui/Hud';
 import Loader from './ui/Loader';
 import { installDebug } from './debug';
 import './ui/ui.css';
+
+// Dev builds only: ?debug adds frame stats and live knobs. The condition is
+// false at build time in production, so the panel's chunk doesn't exist there.
+const DebugPanel = import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')
+  ? lazy(() => import('./debug/DebugPanel'))
+  : null;
+const DPR = [1, 2]; // the starting range; systems/Quality takes over from here
 
 /* The desk: a fixed full-screen canvas over the (hidden) page, plus the DOM
    layers that sit on top of it. Stays mounted after exit with its render loop
@@ -43,6 +51,14 @@ export default function Experience({ open, session, bridge }) {
       unachieve();
       unvoice();
     };
+  }, []);
+
+  // No pinch-zooming the page over the desk (iOS ignores touch-action for this).
+  useEffect(() => {
+    const el = root.current;
+    const stop = (e) => e.preventDefault();
+    el.addEventListener('gesturestart', stop);
+    return () => el.removeEventListener('gesturestart', stop);
   }, []);
 
   // iOS asks before sharing device orientation; the first tap on the desk asks.
@@ -77,11 +93,24 @@ export default function Experience({ open, session, bridge }) {
   }, []);
 
   return (
-    <div ref={root} className="desk-root" data-desk-skip="" style={{ opacity: 0 }}>
+    <div
+      ref={root}
+      className="desk-root"
+      data-desk-skip=""
+      style={{ opacity: 0 }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sarthak’s desk, in 3D"
+      aria-describedby="desk-help"
+    >
+      <p id="desk-help" className="sr-only">
+        A 3D desk at night. Tab through the objects on the desk and press Enter to open one. The monitor is a terminal:
+        type help for commands, or type a question for JARVIS. Escape steps back; Back to site returns to the page.
+      </p>
       <Canvas
         className="desk-canvas"
         shadows="percentage"
-        dpr={[1, 2]}
+        dpr={DPR}
         gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, alpha: false }}
         camera={{ fov: 40, near: 0.01, far: 40, position: [0.9, 1.4, 1.8] }}
         onCreated={({ gl }) => {
@@ -100,6 +129,9 @@ export default function Experience({ open, session, bridge }) {
         <Morph open={open} session={session} />
         <FrameStats />
         <SoundSystem />
+        <Quality />
+        <Disposer />
+        {DebugPanel && <Suspense fallback={null}><DebugPanel /></Suspense>}
       </Canvas>
       <HoverLabel />
       <Beacons />
@@ -112,4 +144,26 @@ export default function Experience({ open, session, bridge }) {
       <Loader />
     </div>
   );
+}
+
+/* On unmount, free what three won't free by itself: every geometry, material
+   and texture in the scene (many are built in code and shared through caches),
+   then the renderer's lists. R3F then drops the WebGL context. */
+function Disposer() {
+  const scene = useThree((s) => s.scene);
+  const gl = useThree((s) => s.gl);
+  useEffect(() => () => {
+    const textures = new Set();
+    scene.traverse((o) => {
+      o.geometry?.dispose();
+      for (const m of [o.material].flat().filter(Boolean)) {
+        for (const v of Object.values(m)) if (v?.isTexture) textures.add(v);
+        for (const u of Object.values(m.uniforms || {})) if (u?.value?.isTexture) textures.add(u.value);
+        m.dispose();
+      }
+    });
+    textures.forEach((t) => t.dispose());
+    gl.renderLists.dispose();
+  }, [scene, gl]);
+  return null;
 }

@@ -26,7 +26,7 @@ export default function CameraDirector() {
   const controls = useRef();
   const flight = useRef(null);
   const gyro = useRef({ x: 0, y: 0 });
-  const { camera, size } = useThree();
+  const { camera, size, scene } = useThree();
   const aspect = size.width / Math.max(1, size.height);
 
   const free = () => {
@@ -58,6 +58,7 @@ export default function CameraDirector() {
   useEffect(() => {
     desk.controls = controls.current;
     desk.camera = camera;
+    desk.scene = scene;
     desk.place = (pose) => { free(); camera.fov = pose.fov; camera.updateProjectionMatrix(); place(pose.position, pose.target); };
     desk.pose = (id) => computePose(id, camera.aspect);
     desk.focus = (id, { instant = false } = {}) => {

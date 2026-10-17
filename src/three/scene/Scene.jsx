@@ -1,4 +1,6 @@
-import { useGLTF } from '@react-three/drei';
+import { ContactShadows, useGLTF } from '@react-three/drei';
+import { DESK } from '../config';
+import { useDesk } from '../store';
 import Room, { Window } from './Room';
 import Monitor from './Monitor';
 import Keyboard from './Keyboard';
@@ -49,7 +51,28 @@ export default function Scene() {
       <Stationery />
       <Toys />
       <Furniture />
+      <BakedShadows />
       <Effects />
     </>
+  );
+}
+
+/* The low tier has no shadow maps: a contact shadow under everything on the
+   desk, rendered once, keeps the props from floating. */
+function BakedShadows() {
+  const low = useDesk((s) => s.quality === 'low');
+  if (!low) return null;
+  const w = DESK.x1 - DESK.x0;
+  const d = DESK.z1 - DESK.z0;
+  return (
+    <ContactShadows
+      frames={1}
+      position={[(DESK.x0 + DESK.x1) / 2, DESK.top + 0.0015, (DESK.z0 + DESK.z1) / 2]}
+      scale={[w, d]}
+      resolution={512}
+      far={0.45}
+      blur={2.2}
+      opacity={0.6}
+    />
   );
 }

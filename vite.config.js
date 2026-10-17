@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => ({
       'zustand', 'maath', 'detect-gpu', '@react-three/rapier',
       'three/examples/jsm/lights/RectAreaLightUniformsLib.js', 'three/examples/jsm/utils/BufferGeometryUtils.js',
       'three/examples/jsm/geometries/RoundedBoxGeometry.js',
+      // ?debug in dev
+      'leva', 'r3f-perf',
     ],
   },
 }))

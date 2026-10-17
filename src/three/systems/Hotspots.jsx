@@ -32,12 +32,18 @@ export function Hotspot({ id, children, anchorOffset = [0, 0.03, 0], onActivate 
         box.union(part);
       });
       if (box.isEmpty()) return null;
-      const anchor = box.getCenter(new Vector3());
+      const center = box.getCenter(new Vector3());
+      const anchor = center.clone();
       box.getSize(size);
       anchor.y += size.y / 2;
       anchor.add(new Vector3(...anchorOffset));
-      return { anchor, radius: size.length() / 2 };
+      return { anchor, center, radius: size.length() / 2 };
     };
+    // Light and dust don't catch the pointer: the lamp's cone spans half the
+    // desk and would otherwise steal clicks meant for whatever is under it.
+    g.traverse((o) => {
+      if (o.isPoints || o.material?.blending === AdditiveBlending || o.userData.noRaycast) o.raycast = () => {};
+    });
     const entry = { id, group: g, measure, ...measure() };
     hotspots.set(id, entry);
     // Models arrive asynchronously; measure again once they're in.
@@ -80,6 +86,7 @@ export function Hotspot({ id, children, anchorOffset = [0, 0.03, 0], onActivate 
   return (
     <group
       ref={group}
+      name={`hotspot:${id}`}
       onPointerOver={(e) => {
         e.stopPropagation();
         if (!ready() || useDesk.getState().focus === id && id === 'monitor') return;

@@ -2,6 +2,7 @@ import { DESK_OBJECTS, objectForContent } from '../../content/desk.js';
 import { PROJECTS } from '../../content/portfolio.js';
 import { itemTarget } from './actions';
 import { desk, useDesk } from '../store';
+import { PINNED } from '../scene/screens/cards';
 
 /* What happens when you pick an object: the camera flies there, and once it
    lands the object does its thing (the phone plays its demo, the sub lifts
@@ -32,7 +33,8 @@ const behaviors = {
   projects(o, opts) {
     const id = opts.card;
     if (id && PROJECTS.some((p) => p.id === id)) {
-      useDesk.setState({ card: id });
+      // Projects past the eighth aren't on the board: just the details.
+      if (PINNED.some((p) => p.id === id)) useDesk.setState({ card: id });
       openPanel({ kind: 'project', id });
     } else {
       desk.hint?.('Click a card to take it off the board.');

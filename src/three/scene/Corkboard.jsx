@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, CanvasTexture, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PROJECTS } from '../../content/portfolio.js';
 import { ROOM, SPOTS } from '../config';
 import { box, cyl, mergeByMaterial, part, sphere } from './geometry';
 import { cork, wood } from '../materials/library';
 import { procedural } from '../materials/procedural';
-import { CARD_COLS, CARD_PX, CARD_ROWS, drawCardAtlas } from './screens/cards';
+import { CARD_COLS, CARD_PX, CARD_ROWS, PINNED, drawCardAtlas } from './screens/cards';
 import { desk, useDesk } from '../store';
 
 const BOARD = { w: 0.66, h: 0.46 };
@@ -43,7 +42,7 @@ function cardMaterial(atlas) {
 /* Where each card hangs: three on top, two and two below, slightly askew. */
 function layout() {
   const spots = [[-0.2, 0.14], [0.0, 0.15], [0.205, 0.13], [-0.13, 0.0], [0.09, 0.005], [-0.2, -0.14], [0.02, -0.145], [0.215, -0.12]];
-  return PROJECTS.map((p, i) => {
+  return PINNED.map((p, i) => {
     const [x, y] = spots[i % spots.length];
     return { id: p.id, index: i, x, y, rot: Math.sin(i * 12.9898) * 0.06 };
   });
@@ -125,7 +124,7 @@ export default function Corkboard() {
   useFrame((_, dt) => {
     const want = useDesk.getState().card;
     const f = fly.current;
-    if (want && want !== f.id) {
+    if (want && want !== f.id && cards.some((c) => c.id === want)) {
       if (f.index >= 0) mesh.setMatrixAt(f.index, cards[f.index].matrix);
       f.id = want;
       f.index = cards.findIndex((c) => c.id === want);

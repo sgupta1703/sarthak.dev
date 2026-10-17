@@ -7,6 +7,7 @@ import { glow, metal, plastic } from '../materials/library';
 import { NOISE } from '../materials/glsl';
 import { fx } from '../fx';
 import { desk, useDesk } from '../store';
+import { createShadowCache } from '../systems/shadowCache';
 
 const LOWER = 0.33;
 const UPPER = 0.31;
@@ -119,6 +120,7 @@ export default function Lamp() {
   const tmp = useMemo(() => ({ a: new Vector3(), b: new Vector3() }), []);
   const cone = useMemo(coneMaterial, []);
   const dust = useMemo(() => motes(), []);
+  const shadows = useRef(null);
 
   const parts = useMemo(() => {
     const steel = metal({ color: '#22252a', roughness: 0.35, axis: 'y', streak: 500 });
@@ -201,6 +203,8 @@ export default function Lamp() {
         spotRef.current.shadow.map?.dispose();
         spotRef.current.shadow.map = null;
       }
+      if (!shadows.current) shadows.current = createShadowCache(spotRef.current);
+      shadows.current(state.scene);
     }
     bulbRef.current.material = level > 0.05 ? bulbOn : bulbOff;
     // Fake one bounce: warm fill rising from wherever the beam meets the desk.

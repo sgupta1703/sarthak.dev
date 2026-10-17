@@ -12,7 +12,8 @@ export default function FrameStats() {
   }, [gl]);
   useFrame(() => {
     const { render, memory, programs } = gl.info;
-    desk.frameStats = { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, programs: programs?.length };
+    const frame = (desk.frameStats?.frame || 0) + 1;
+    desk.frameStats = { frame, calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, programs: programs?.length };
     gl.info.reset();
   }, -1000);
   return null;
