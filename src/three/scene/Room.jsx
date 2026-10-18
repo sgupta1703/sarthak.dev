@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { Group } from 'three';
+import { useEffect, useMemo, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Group, LoadingManager, MirroredRepeatWrapping, SRGBColorSpace, Texture, TextureLoader } from 'three';
 import { DESK, ROOM, WINDOW, COLORS } from '../config';
 import { box, part, plane, mergeByMaterial, rbox } from './geometry';
 import { plaster, planks, solid, fabric, wood } from '../materials/library';
@@ -10,6 +10,39 @@ import { useDesk } from '../store';
 
 const WALL_T = 0.12;
 const MOON_DIR = [0.7, -0.63, -0.34];
+const COARSE_POINTER = window.matchMedia('(pointer: coarse)').matches;
+
+// The city photo decodes off the main thread as an ImageBitmap where that's
+// reliable (the same browser cut-offs as three's GLTFLoader), otherwise as an
+// <img>, which decodes on the main thread when it's first uploaded.
+const UA = navigator.userAgent;
+const SAFARI = /^((?!chrome|android).)*safari/i.test(UA) ? +(UA.match(/Version\/(\d+)/)?.[1] ?? 0) : null;
+const FIREFOX = /Firefox\/(\d+)/.test(UA) ? +UA.match(/Firefox\/(\d+)/)[1] : null;
+const BITMAPS = typeof createImageBitmap === 'function' && !(SAFARI !== null && SAFARI < 17) && !(FIREFOX !== null && FIREFOX < 98);
+
+function loadPhoto(url, signal) {
+  if (!BITMAPS) {
+    return new Promise((resolve, reject) => { new TextureLoader(new LoadingManager()).load(url, resolve, undefined, reject); });
+  }
+  return fetch(url, { signal })
+    .then((res) => {
+      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      return res.blob();
+    })
+    // Flipped here because WebGL ignores flipY for bitmaps.
+    .then((blob) => createImageBitmap(blob, { imageOrientation: 'flipY' }))
+    .then((bitmap) => {
+      const texture = new Texture(bitmap);
+      texture.flipY = false;
+      texture.needsUpdate = true;
+      return texture;
+    });
+}
+
+function disposePhoto(texture) {
+  texture.dispose();
+  texture.image?.close?.();
+}
 
 function buildShell() {
   const g = new Group();
@@ -59,9 +92,8 @@ function buildShell() {
   part(g, box(width, 0.09, 0.015), trim, [cx, 0.045, ROOM.back + 0.0075]);
   part(g, box(0.015, 0.09, depth), trim, [L + 0.0075, 0.045, cz]);
 
-  // A rug under the chair, and a power strip on the floor under the desk.
+  // A rug in front of the desk.
   part(g, rbox(1.5, 0.012, 1.15, 0.006, 2), fabric({ color: '#3a3330', weave: 520 }), [0.42, 0.006, 0.95]);
-  part(g, rbox(0.3, 0.035, 0.06, 0.008, 2), solid('#d6d3cd', 0.5), [0.1, 0.0175, -0.3]);
   return mergeByMaterial(g, { receiveShadow: true });
 }
 
@@ -111,15 +143,65 @@ export function MoonPatches() {
   );
 }
 
-/* The window pane, a hotspot of its own. */
+/* The window pane, a hotspot of its own: San Diego at night (see
+   materials/window.js) behind rain on the glass. */
 export function Window() {
+  const gl = useThree((s) => s.gl);
   const material = useMemo(() => createGlassMaterial(), []);
-  useFrame((state) => {
+  // The 2048px photo looks the same at the size the window is usually seen.
+  // The 4096px one (2MB, about 60MB of GPU memory with mipmaps) loads only on
+  // High, on a desktop, once the window is hovered or in focus.
+  const big = useDesk((s) => s.quality === 'high') && !COARSE_POINTER;
+  const asked = useDesk((s) => s.focus === 'window' || s.hovered === 'window');
+  const [sharp, setSharp] = useState(false);
+  useEffect(() => { if (big && asked) setSharp(true); }, [big, asked]);
+  const url = big && sharp ? '/3d/city-san-diego.webp' : '/3d/city-san-diego-2k.webp';
+  // It loads outside the default loading manager, so entering the desk never
+  // waits for it; it fades in over a plain night sky when ready. Uploading it
+  // costs a frame, so it goes to the GPU only while the camera is still. A
+  // change of photo keeps showing the old one until the new one is in.
+  useEffect(() => {
+    const abort = new AbortController();
+    let pending = null;
+    let unsubscribe = () => {};
+    loadPhoto(url, abort.signal).then((city) => {
+      if (abort.signal.aborted) { disposePhoto(city); return; }
+      city.colorSpace = SRGBColorSpace;
+      city.wrapS = MirroredRepeatWrapping;
+      city.anisotropy = gl.capabilities.getMaxAnisotropy();
+      pending = city;
+      const swap = () => {
+        const s = useDesk.getState();
+        if (s.phase === 'entering' || s.phase === 'exiting' || s.transit) return;
+        unsubscribe();
+        gl.initTexture(city);
+        const previous = material.uniforms.uCity.value;
+        material.uniforms.uCity.value = city;
+        pending = null;
+        if (previous) disposePhoto(previous);
+      };
+      unsubscribe = useDesk.subscribe(swap);
+      swap();
+    }).catch(() => { /* no photo: the night sky stays */ });
+    return () => {
+      abort.abort();
+      unsubscribe();
+      if (pending) disposePhoto(pending);
+    };
+  }, [gl, material, url]);
+  useEffect(() => () => {
+    const city = material.uniforms.uCity.value;
+    if (city) disposePhoto(city);
+  }, [material]);
+  useFrame((state, dt) => {
     const u = material.uniforms;
     u.uTime.value = state.clock.elapsedTime;
+    u.uCityMix.value = Math.min(1, u.uCityMix.value + (u.uCity.value ? dt * 1.5 : 0));
     const s = useDesk.getState();
     u.uStars.value += ((s.lightsOut ? 1 : 0) - u.uStars.value) * 0.02;
     u.uRain.value = s.quality === 'low' ? 0 : 1;
+    // Low has no tone-mapping pass to lift the photo, so it gets more gain.
+    u.uGain.value = s.quality === 'low' ? 2.2 : 1;
     u.uLevel.value = 0.35 + 0.65 * fx.light;
   });
   return (

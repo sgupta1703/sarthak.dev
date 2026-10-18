@@ -14,24 +14,30 @@ texture resolution, then compressed with `@gltf-transform/cli optimize`
 | File | Source | Author | Notes |
 |---|---|---|---|
 | `public/3d/models/duck.glb` | [Rubber Duck Toy](https://polyhaven.com/a/rubber_duck_toy) | Plat251 | 4.3k triangles, 57 KB |
-| `public/3d/models/plant.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) | Rico Cilliers | simplified to 22k triangles, 313 KB |
-| `public/3d/models/succulent.glb` | [Potted Plant 04](https://polyhaven.com/a/potted_plant_04) | James Ray Cock | ground node hidden at runtime, 178 KB |
+| `public/3d/models/plant.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) | Rico Cilliers | simplified to 11k triangles, 234 KB |
+| `public/3d/models/succulent.glb` | [Potted Plant 04](https://polyhaven.com/a/potted_plant_04) | James Ray Cock | ground node hidden at runtime, 256 px textures, 98 KB |
 | `public/3d/models/stationery.glb` | [Stationery Supplies](https://polyhaven.com/a/stationery_supplies) | Mateusz Sadek | pens become physics props, 119 KB |
 
 Reproduce: download the 1k glTF from each page, then
 `npx gltf-transform optimize <in>.gltf <out>.glb --texture-compress webp --texture-size 512`
 (add `--simplify-ratio 0.3 --simplify-error 0.004` for the plant,
-`--join false --flatten false --instance false` for the stationery).
+`--join false --flatten false --instance false` for the stationery). The
+plant was then simplified once more
+(`gltf-transform simplify plant.glb out.glb --ratio 0.5 --error 0.01`, then
+`gltf-transform meshopt`), and the succulent, never seen larger than the shelf
+close-up, resized (`gltf-transform resize --width 256 --height 256`, then
+`gltf-transform webp` and `gltf-transform meshopt`); neither change shows at
+2x pixel density in the views they appear in.
 
 ## Built in code
 
-Room, window, rain and city bokeh, moonlight, desk, monitor, mechanical
+Room, window, rain, moonlight, desk, monitor, mechanical
 keyboard (legend atlas drawn on a canvas), laptop and its Lingua dashboard,
 phone, radio dev board and compute module, articulated lamp with volumetric
 cone and dust, shelf, SubjuGator miniature, trophy, film reel, corkboard and
 index cards, book stack, notebook, legal pad, sticky note, Rolodex, headphones
-and stand, mug and steam, cans (invented, unbranded labels), mouse, bin and
-paper, task chair, PC tower, wall clock, cables. Materials (wood, planks,
+and hook, mug and steam, cans (invented, unbranded labels), mouse, bin and
+paper, PC tower, wall clock and digital desk clock. Materials (wood, planks,
 plaster, brushed metal, plastic, fabric, cork, paper) are procedural shaders.
 
 No logos or trademarks are used as textures. Names that appear on screen
@@ -39,14 +45,28 @@ No logos or trademarks are used as textures. Names that appear on screen
 
 ## Stand-ins you could replace
 
-Poly Haven has no office chair or headphones, and Sketchfab downloads need an
-account, so these are procedural. If you want photoreal versions, look for
+The headphones are procedural. If you want a photoreal version, look for
 CC0 or CC-BY models and drop them in `public/3d/models/`:
 
-- **Desk chair** (task chair with a five-star base): procedural in `src/three/scene/Furniture.jsx`.
 - **Headphones** (over-ear): procedural in `src/three/scene/Props.jsx`.
 
 Keep each under ~500 KB after `gltf-transform optimize`, and add a row above.
+
+## The view from the window
+
+`public/3d/city-san-diego.webp` (4096x2731, 2MB) is
+[San Diego Skyline at Night](https://unsplash.com/photos/a-view-of-a-city-at-night-from-across-the-water-bp99vhUlPAA)
+by [Stephen Crane](https://unsplash.com/@cranesp), used under the
+[Unsplash License](https://unsplash.com/license) (free to use; credit not
+required, given anyway). Downtown seen across the bay from Coronado's
+Centennial Park. The emblem panel near the top of the tallest tower is painted
+out (no logos on the desk), and the photo is darkened slightly and sharpened
+after scaling. The window shader projects each view ray onto the photo's image
+plane and sways the bay's reflections; the photo loads after the desk opens,
+so it never delays entry. `city-san-diego-2k.webp` (2048x1366, 440KB) is the
+same image scaled down (Lanczos, WebP q88). It's the one every visit loads
+first; the 4096px photo replaces it only on the High tier on a desktop, once
+the window is hovered or in focus.
 
 ## Fonts
 

@@ -21,7 +21,6 @@ function loadPdfjs() {
 const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 const LOUPE = 180;        // lens diameter, css px
 const MAGNIFY = 2.4;      // lens magnification
-const FILE = PROFILE.resume.split('/').pop();
 
 export default function ResumeViewer() {
   const { reducedMotion, wide } = useSite();
@@ -35,7 +34,6 @@ export default function ResumeViewer() {
   const pageRef = useRef(null);
   const taskRef = useRef(null);
   const [status, setStatus] = useState('idle'); // idle | loading | ready | error
-  const [pages, setPages] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [fitWidth, setFitWidth] = useState(0);
   const [dims, setDims] = useState({ w: 0, h: 0 });
@@ -51,23 +49,31 @@ export default function ResumeViewer() {
   const y = useTransform(scrollYProgress, [0, 0.5, 1], [170, 65, 0]);
   const opacity = useTransform(scrollYProgress, [0, 0.25, 1], [0.35, 1, 1]);
 
-  // Load the document when the viewer gets close, in the first pause in
-  // scrolling: compiling pdf.js mid-glide drops frames.
+  // Load the document early, in idle time during a pause in scrolling, so
+  // it's drawn long before anyone scrolls this far (compiling pdf.js and
+  // drawing the page mid-glide drops frames, so neither happens while the
+  // page moves). Getting close first, or Data Saver, starts it on approach.
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return undefined;
     let cancelled = false;
+    let started = false;
     let cancelWait = () => {};
+    const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 1));
+    const start = () => {
+      if (started) return;
+      started = true;
+      cancelWait = whenScrollSettles(() => idle(load));
+    };
     const load = async () => {
       setStatus('loading');
       try {
         const lib = await loadPdfjs();
-        const doc = await lib.getDocument(PROFILE.resume).promise;
+        const doc = await lib.getDocument({ url: PROFILE.resume }).promise;
         const page = await doc.getPage(1);
         if (cancelled) return;
         libRef.current = lib;
         pageRef.current = page;
-        setPages(doc.numPages);
         setStatus('ready');
       } catch {
         if (!cancelled) setStatus('error');
@@ -76,10 +82,11 @@ export default function ResumeViewer() {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      cancelWait = whenScrollSettles(load);
+      start();
     }, { rootMargin: '1600px 0px' });
     io.observe(el);
-    return () => { cancelled = true; io.disconnect(); cancelWait(); };
+    const early = navigator.connection?.saveData ? 0 : setTimeout(start, 1500);
+    return () => { cancelled = true; io.disconnect(); clearTimeout(early); cancelWait(); };
   }, []);
 
   // Fit width follows the container.
@@ -125,7 +132,9 @@ export default function ResumeViewer() {
     // Clickable links from the PDF's own annotations.
     const annots = await page.getAnnotations();
     setLinks(annots.filter((a) => a.subtype === 'Link' && a.url).map((a) => {
-      const [x1, y1, x2, y2] = viewport.convertToViewportRectangle(a.rect);
+      // Both corners (pdf.js 6 dropped convertToViewportRectangle).
+      const [x1, y1] = viewport.convertToViewportPoint(a.rect[0], a.rect[1]);
+      const [x2, y2] = viewport.convertToViewportPoint(a.rect[2], a.rect[3]);
       return { url: a.url, left: Math.min(x1, x2), top: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) };
     }));
 
@@ -192,10 +201,6 @@ export default function ResumeViewer() {
         <div className="viewer-bar">
           <div className="viewer-file">
             <span className="viewer-badge" aria-hidden="true">PDF</span>
-            <div>
-              <p className="viewer-name">{FILE}</p>
-              <p className="viewer-sub">{pages} page · rendered live from the source file</p>
-            </div>
           </div>
           <div className="viewer-tools" role="toolbar" aria-label="Résumé viewer">
             <div className="viewer-zoom">

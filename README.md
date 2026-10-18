@@ -23,10 +23,14 @@ questions typed into it.
 - Links: `/?view=3d` opens the desk directly; `/?view=3d&focus=phone` opens
   it looking at an object (any id from `src/content/desk.js`). The browser's
   back button leaves the desk.
-- The 2D page never downloads three.js or the desk. Its code is fetched on
-  intent (hovering, focusing or touching the button) and lives in
-  `src/three/`; the physics engine loads only when a toy is first grabbed or
-  the notepad torn.
+- The persistent **Overview** button returns from any object and recenters
+  the room. **Display** opens the quality controls. In the terminal, Shift+Tab
+  moves focus to Overview; Tab still completes commands.
+- The desk's code, models and GPU check are fetched on intent (hovering,
+  focusing or touching the button) and live in `src/three/`. The 2D hero's
+  particle animation shares the renderer, but loads no desk code. The physics
+  engine is prefetched on toy hover or after the ready desk has been idle;
+  Data Saver skips prefetching. Physics starts on a grab or a notepad tear.
 - Without WebGL2 the button doesn't appear.
 - Everything on the desk is modeled and textured in code, except four small
   CC0 models in `public/3d/models/`. All sound is synthesized. See
@@ -36,18 +40,27 @@ questions typed into it.
 
 The desk picks a tier from the GPU (detect-gpu, with its benchmark files
 self-hosted in `public/3d/benchmarks/`), then trades pixel ratio for frame
-rate as it runs and drops a tier only if that isn't enough.
+rate as it runs and drops a tier only if that isn't enough. The tier is
+worked out while the desk's code downloads and remembered per GPU and screen.
+
+Every shader the tier needs is linked before the scene's first frame, a few
+at a time on the driver's threads (`src/three/systems/warm.js`), so the page
+stays responsive while the desk boots and the entry animation doesn't stall.
+Changing tier holds the last frame while the new shaders link.
 
 | Tier | Post-processing | Lamp shadows | Pixel ratio | Extras |
 | --- | --- | --- | --- | --- |
-| high | bloom, depth of field, grain, vignette, fringe | 2048 | up to 2 | light cone, dust, rain on glass |
-| mid | bloom, vignette | 1024 | up to 1.5 | light cone, dust, rain on glass |
-| low | none | baked contact shadows | 1 | none |
+| high | bloom, selective depth of field, grain, vignette, fringe | 2048 | up to 2 | light cone, dust, rain on glass |
+| mid | bloom, vignette | 1024 | 0.85–1 | light cone, dust, rain on glass |
+| low | none | baked contact shadows | 0.75 | simplified window and fewer lights |
 
 `quality high|mid|low|auto` in the terminal pins or releases the tier (it's
 remembered), and `?quality=low` pins it for one visit. Rendering stops while
 the tab is hidden; after leaving, the desk stays parked for 45 seconds so a
 quick return is instant, then it is unmounted and its GPU memory released.
+Display controls can override the initial URL preference. Automatic quality
+continues monitoring throughout the visit. Depth of field is disabled in the
+overview and on text-bearing screens to keep them sharp.
 
 ### Debug mode
 
@@ -74,6 +87,11 @@ Test scripts (Playwright, against `npm run dev` on port 5199:
 | `node scripts/guide-ui-test.mjs` | asking JARVIS in the terminal |
 | `node scripts/quality-test.mjs` | tiers, hidden-tab pause, dispose and return, `?debug` |
 | `node scripts/mobile-test.mjs` | taps, the thumb HUD, typing on the monitor, dragging with a finger |
+| `node scripts/desk-regression.mjs` | panel bounds, Overview, terminal focus, quality controls, mobile framing, snapshot disposal, loading cancellation; accepts `--url` for a production preview |
+| `node scripts/desk-loading-regression.mjs` | quality changes during exit and hidden-tab recovery, rapid tier changes, reduced-motion entry and exit; accepts `--url` for a dev server or production preview |
+| `node --test scripts/desk-warm-test.mjs` | shader scheduling, stalled drivers, cancellation, context loss, and renderer-state restoration; no browser needed |
+| `node scripts/desk-mechanics-test.mjs` | real keyboard travel, lamp dragging and switching, resting and nudged cans |
+| `node scripts/desk-quality-cards-regression.mjs` | real clicks on quality labels and individual corkboard cards, desktop and mobile |
 
 ### Add a project
 

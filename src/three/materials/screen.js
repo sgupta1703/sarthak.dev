@@ -2,8 +2,8 @@ import { ShaderMaterial, Vector4 } from 'three';
 
 /* The monitor's panel. It shows the page snapshot (letterboxed, unlit, so it
    matches the DOM pixel for pixel during the crossfade), flickers, then
-   switches to the terminal. The terminal is pushed above 1.0 so bloom picks
-   up its text. Not tone-mapped: the composer's tone mapping covers it later. */
+   switches to the terminal. Keep its text below the bloom threshold for
+   clarity. Not tone-mapped: the composer's tone mapping covers it later. */
 export function createScreenMaterial(terminal) {
   return new ShaderMaterial({
     uniforms: {
@@ -13,7 +13,7 @@ export function createScreenMaterial(terminal) {
       uMix: { value: 1 },
       uFlicker: { value: 0 },
       uPower: { value: 1 },
-      uBoost: { value: 1.35 },
+      uBoost: { value: 1.05 },
       uTime: { value: 0 },
     },
     vertexShader: /* glsl */ `

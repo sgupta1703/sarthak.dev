@@ -48,11 +48,13 @@ function Fixed() {
       {box([SPOTS.notebook[0], top + 0.0085, SPOTS.notebook[2]], [0.075, 0.0085, 0.105], [0, -0.16, 0])}
       {box([SPOTS.notepad[0], top + 0.004, SPOTS.notepad[2]], [0.065, 0.004, 0.095], [0, 0.22, 0])}
       {box([SPOTS.books[0], top + 0.08, SPOTS.books[2]], [0.12, 0.08, 0.085])}
-      {box([SPOTS.rolodex[0], top + 0.04, SPOTS.rolodex[2]], [0.06, 0.04, 0.04], [0, -0.5, 0])}
+      {box([SPOTS.rolodex[0], top + 0.04, SPOTS.rolodex[2]], [0.06, 0.04, 0.04], [0, 0.45, 0])}
       {box([SPOTS.devboard[0], top + 0.008, SPOTS.devboard[2]], [0.07, 0.008, 0.05], [0, 0.35, 0])}
-      {box([SPOTS.headphones[0], top + 0.14, SPOTS.headphones[2]], [0.05, 0.14, 0.05])}
+      {box([SPOTS.headphones[0], SPOTS.headphones[1] - 0.12, SPOTS.headphones[2]], [0.11, 0.11, 0.035])}
+      {/* The desk clock under the monitor. */}
+      {box([SPOTS.deskClock[0], top + 0.025, SPOTS.deskClock[2]], [0.057, 0.025, 0.018])}
       <CylinderCollider position={[SPOTS.mug[0], top + 0.048, SPOTS.mug[2]]} args={[0.048, 0.043]} />
-      <CylinderCollider position={[-0.75, top + 0.045, 0.26]} args={[0.045, 0.035]} />
+      <CylinderCollider position={[SPOTS.pencils[0], top + 0.045, SPOTS.pencils[2]]} args={[0.045, 0.035]} />
       <CylinderCollider position={[SPOTS.lamp[0], top + 0.012, SPOTS.lamp[2]]} args={[0.012, 0.08]} />
       {/* The shelf, in case anything gets thrown that high. */}
       {box([SPOTS.shelf[0], SPOTS.shelf[1] - 0.013, SPOTS.shelf[2]], [0.49, 0.013, 0.1])}
@@ -109,7 +111,11 @@ function hullPoints(object) {
 }
 
 function Toy({ toy, bodies }) {
-  const points = useMemo(() => hullPoints(toy.object), [toy.object]);
+  const isCan = toy.sound === 'can';
+  const points = useMemo(() => isCan ? null : hullPoints(toy.object), [isCan, toy.object]);
+  // Loading Rapier for a pen or a sheet of paper must not disturb the other
+  // props. Contacts and an explicit grab wake individual bodies normally.
+  useEffect(() => { bodies.current.get(toy.id)?.sleep(); }, [bodies, toy.id]);
   return (
     <RigidBody
       ref={(api) => { if (api) bodies.current.set(toy.id, api); else bodies.current.delete(toy.id); }}
@@ -118,9 +124,10 @@ function Toy({ toy, bodies }) {
       colliders={false}
       mass={toy.mass}
       friction={0.6}
-      restitution={toy.sound === 'can' ? 0.25 : 0.35}
-      linearDamping={0.15}
-      angularDamping={0.4}
+      restitution={isCan ? 0.08 : 0.35}
+      linearDamping={isCan ? 0.45 : 0.15}
+      angularDamping={isCan ? 1.3 : 0.4}
+      additionalSolverIterations={isCan ? 4 : 0}
       ccd
       userData={{ toy: toy.id }}
       onCollisionEnter={() => {
@@ -138,7 +145,10 @@ function Toy({ toy, bodies }) {
       >
         <primitive object={toy.object} />
       </group>
-      <ConvexHullCollider args={[points]} mass={toy.mass} />
+      {/* A flat cylinder rests cleanly; a sampled hull rocks on tiny facets. */}
+      {isCan
+        ? <CylinderCollider args={[0.06125, 0.032]} position={[0, 0.06125, 0]} mass={toy.mass} friction={0.8} restitution={0.08} />
+        : <ConvexHullCollider args={[points]} mass={toy.mass} />}
     </RigidBody>
   );
 }
@@ -150,12 +160,12 @@ function Paper({ paper, bodies }) {
       ref={(api) => { if (api) bodies.current.set(paper.id, api); else bodies.current.delete(paper.id); }}
       position={paper.position}
       linearVelocity={paper.velocity}
-      colliders="ball"
+      colliders="hull"
       mass={0.006}
-      restitution={0.3}
-      friction={0.8}
-      linearDamping={0.25}
-      angularDamping={0.6}
+      restitution={0.12}
+      friction={0.9}
+      linearDamping={0.6}
+      angularDamping={4}
       ccd
       userData={{ paper: true, toy: paper.id }}
       onCollisionEnter={() => {
@@ -164,7 +174,7 @@ function Paper({ paper, bodies }) {
         if (v && Math.hypot(v.x, v.y, v.z) > 0.5) desk.sfx?.impact('paper', Math.hypot(v.x, v.y, v.z));
       }}
     >
-      <mesh geometry={geometry} material={paperMaterial({ color: '#ece6d8' })} castShadow
+      <mesh name="paper-ball" geometry={geometry} material={paperMaterial({ color: '#ece6d8' })} castShadow
         onPointerDown={(e) => { e.stopPropagation(); desk.physics?.grab(paper.id, { x: e.clientX, y: e.clientY, t: performance.now() }); }} />
     </RigidBody>
   );
@@ -256,6 +266,12 @@ function Grabber({ bodies, wake }) {
   return null;
 }
 
+/* Hands out Rapier's per-body records, whose `object` is the group it moves. */
+function BodyStates({ into }) {
+  into.current = useRapier().rigidBodyStates;
+  return null;
+}
+
 /* Sleeps the whole world when nothing moves and nothing is held. */
 function Sleeper({ setPaused }) {
   const { world } = useRapier();
@@ -273,6 +289,7 @@ function Sleeper({ setPaused }) {
 
 export default function PhysicsWorld({ toys }) {
   const bodies = useRef(new Map());
+  const states = useRef(null);
   const [papers, setPapers] = useState([]);
   const [paused, setPaused] = useState(false);
   const wake = () => setPaused(false);
@@ -283,11 +300,20 @@ export default function PhysicsWorld({ toys }) {
         const b = bodies.current.get(t.id);
         if (!b) continue;
         const [x, y, z] = t.rest.position;
-        b.setTranslation({ x, y: y + 0.002, z }, true);
+        b.setTranslation({ x, y: y + 0.001, z }, true);
         const q = new Quaternion().setFromEuler(new Euler(...t.rest.rotation));
         b.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
         b.setLinvel({ x: 0, y: 0, z: 0 }, true);
         b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        // Asleep until touched: settled toys shouldn't drop and rock. Rapier
+        // doesn't move a sleeping body's mesh, so put the mesh home as well,
+        // or a thrown toy would stay where it landed.
+        b.sleep();
+        const s = states.current?.get(b.handle);
+        if (s) {
+          new Matrix4().compose(new Vector3(x, y + 0.001, z), q, s.scale).premultiply(s.invertedWorldMatrix)
+            .decompose(s.object.position, s.object.quaternion, new Vector3());
+        }
       }
       setPapers([]);
       wake();
@@ -295,9 +321,11 @@ export default function PhysicsWorld({ toys }) {
     // Tear a sheet off the legal pad and crumple it.
     desk.physics.tear = () => {
       const [x, , z] = SPOTS.notepad;
+      // The pad sits near the front edge: pop the ball up and back over the
+      // desk, never toward the edge, so it lands and stays on the desk.
       setPapers((list) => [...list.slice(-7), {
         id: `paper-${Date.now()}`, seed: Math.random() * 10,
-        position: [x, DESK.top + 0.06, z], velocity: [(Math.random() - 0.5) * 0.3, 0.9, 0.15],
+        position: [x + 0.02, DESK.top + 0.05, z - 0.06], velocity: [(Math.random() - 0.5) * 0.12, 0.55, -0.32],
       }]);
       desk.sfx?.crumple();
       wake();
@@ -320,6 +348,7 @@ export default function PhysicsWorld({ toys }) {
       {toys.map((t) => <Toy key={t.id} toy={t} bodies={bodies} />)}
       {papers.map((p) => <Paper key={p.id} paper={p} bodies={bodies} />)}
       <Grabber bodies={bodies} wake={wake} />
+      <BodyStates into={states} />
       {!paused && <Sleeper setPaused={setPaused} />}
     </Physics>
   );

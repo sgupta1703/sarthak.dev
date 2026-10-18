@@ -23,23 +23,52 @@ export function currentRoles() {
   return EXPERIENCE.filter((e) => /present/i.test(e.period));
 }
 
-/* A neofetch-style card: initials in block letters beside a few facts. */
-export function banner(cols) {
+// Without the logo (phones), the least useful lines go first until the
+// banner fits the screen; the name, roles and degree stay.
+const DROP_ORDER = ['theme', 'shell', 'based', 'gap-top', 'work', 'rule', 'gap-end', 'study', 'also'];
+
+/* A neofetch-style card: initials in block letters beside a few facts.
+   `fit` is how many rows it may use (the boot screen passes what's left). */
+export function banner(cols, fit = Infinity) {
   const now = currentRoles();
   const theme = document.documentElement.dataset.theme || 'default';
-  const facts = [
-    [{ t: 'sarthak', c: 'green', b: true }, { t: '@', c: 'dim' }, { t: 'desk', c: 'green', b: true }],
-    [{ t: '────────────', c: 'dim' }],
+  const withLogo = cols >= 62;
+  // Narrow screens skip uptime, so the labels need one column less.
+  const label = withLogo ? 7 : 6;
+  const valueWidth = Math.max(12, cols - (withLogo ? LOGO[0].length + 6 : 0) - label);
+  let groups = [
+    ['header', [{ t: 'sarthak', c: 'green', b: true }, { t: '@', c: 'dim' }, { t: 'desk', c: 'green', b: true }]],
+    ['rule', [{ t: '────────────', c: 'dim' }]],
     ['now', now.length ? `${now[0].role} @ ${now[0].orgShort || now[0].org}` : EXPERIENCE[0].role],
     ['also', now[1] ? `${now[1].role} @ ${now[1].orgShort || now[1].org}` : null],
     ['study', `${EDUCATION.degree} · ${EDUCATION.school}`],
     ['based', PROFILE.location],
     ['work', `${EXPERIENCE.filter((e) => !isResearch(e)).length} roles · ${EXPERIENCE.filter(isResearch).length} labs · ${PROJECTS.length} projects`],
     ['shell', 'jsh 1.0 · type help'],
-    ['uptime', uptime()],
+    withLogo && ['uptime', uptime()],
     ['theme', theme],
-  ].filter((f) => typeof f[0] !== 'string' || f[1]).map((f) => (typeof f[0] !== 'string' ? f : [{ t: `${f[0].padEnd(7)}`, c: 'accent' }, { t: f[1], c: 'fg' }]));
-  if (cols < 62) return [[], ...facts, []];
+  ].filter((f) => f && f[1]).map(([key, value]) => {
+    if (typeof value !== 'string') return { key, rows: [value] };
+    // Wrap inside the facts column, keeping continuation lines out of the logo.
+    const rows = [];
+    let row = '';
+    for (const word of value.split(' ')) {
+      if (row && row.length + word.length + 1 > valueWidth) { rows.push(row); row = ''; }
+      row += (row ? ' ' : '') + word;
+    }
+    rows.push(row);
+    return { key, rows: rows.map((text, i) => [{ t: (i ? '' : key).padEnd(label), c: 'accent' }, { t: text, c: 'fg' }]) };
+  });
+  if (!withLogo) {
+    groups = [{ key: 'gap-top', rows: [[]] }, ...groups, { key: 'gap-end', rows: [[]] }];
+    const size = () => groups.reduce((n, g) => n + g.rows.length, 0);
+    for (const key of DROP_ORDER) {
+      if (size() <= fit) break;
+      groups = groups.filter((g) => g.key !== key);
+    }
+    return groups.flatMap((g) => g.rows);
+  }
+  const facts = groups.flatMap((g) => g.rows);
   return [[], ...Array.from({ length: Math.max(LOGO.length, facts.length) }, (_, i) => [
     { t: `  ${(LOGO[i] || '').padEnd(LOGO[0].length)}    `, c: 'cyan' },
     ...(facts[i] || []),
@@ -65,8 +94,14 @@ export async function boot(shell, { instant = false } = {}) {
   }
   await wait(160);
   shell.clear();
-  shell.print(banner(shell.surface?.cols ?? 100));
-  shell.print([[{ t: 'Type ', c: 'dim' }, { t: 'help', c: 'accent' }, { t: ', click around the desk, or just ask a question.', c: 'dim' }]]);
+  const surface = shell.surface;
+  const cols = surface?.cols ?? 100;
+  const hint = [{ t: 'Type ', c: 'dim' }, { t: 'help', c: 'accent' }, { t: cols < 62 ? ', or just ask a question.' : ', click around the desk, or just ask a question.', c: 'dim' }];
+  // Fit the banner above the hint, a blank line and the prompt, so the
+  // first screen on a phone starts with the name instead of halfway down.
+  const fit = surface ? surface.rows - surface.wrap(hint, cols).length - 2 : Infinity;
+  shell.print(banner(cols, fit));
+  shell.print([hint]);
   shell.blank();
   shell.hideInput = false;
   shell.dirty = true;

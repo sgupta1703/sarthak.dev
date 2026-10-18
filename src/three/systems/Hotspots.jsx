@@ -14,7 +14,9 @@ const size = new Vector3();
 
 export function Hotspot({ id, children, anchorOffset = [0, 0.03, 0], onActivate }) {
   const group = useRef();
-  const hovered = useDesk((s) => s.hovered === id);
+  // Focused boards delegate feedback to individual cards. The screen likewise
+  // keeps its terminal clear when focused, including stale overview hovers.
+  const hovered = useDesk((s) => s.hovered === id && !(s.focus === id && (id === 'monitor' || id === 'corkboard')));
 
   useLayoutEffect(() => {
     const g = group.current;
@@ -89,7 +91,12 @@ export function Hotspot({ id, children, anchorOffset = [0, 0.03, 0], onActivate 
       name={`hotspot:${id}`}
       onPointerOver={(e) => {
         e.stopPropagation();
-        if (!ready() || useDesk.getState().focus === id && id === 'monitor') return;
+        if (!ready()) return;
+        if (useDesk.getState().focus === id && (id === 'monitor' || id === 'corkboard')) {
+          if (useDesk.getState().hovered === id) useDesk.setState({ hovered: null });
+          document.body.style.cursor = '';
+          return;
+        }
         useDesk.setState({ hovered: id });
         document.body.style.cursor = 'pointer';
       }}

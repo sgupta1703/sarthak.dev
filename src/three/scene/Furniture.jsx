@@ -4,38 +4,14 @@ import { useGLTF } from '@react-three/drei';
 import { CanvasTexture, DoubleSide, Group, InstancedMesh, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DESK, ROOM, SPOTS } from '../config';
-import { box, crumpledPaper, cyl, lathe, mergeByMaterial, part, rbox, sphere, torus, tube } from './geometry';
-import { fabric, glass, liveGlow, metal, paper, plastic, solid } from '../materials/library';
+import { box, crumpledPaper, cyl, lathe, mergeByMaterial, part, rbox, torus } from './geometry';
+import { glass, liveGlow, metal, paper, plastic, solid } from '../materials/library';
 import { procedural } from '../materials/procedural';
 import { accentColor } from '../theme';
 import { fx } from '../fx';
 import { desk, useDesk } from '../store';
-
-/* ─── Task chair, pushed back and turned a little ────────────────────────── */
-function buildChair() {
-  const g = new Group();
-  const black = plastic({ color: '#141517', roughness: 0.5 });
-  const chrome = metal({ color: '#c4c8cc', roughness: 0.18, axis: 'y' });
-  const cloth = fabric({ color: '#2a2e35', weave: 1100, plane: 'xz' });
-  const clothBack = fabric({ color: '#2a2e35', weave: 1100, plane: 'xy' });
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const leg = part(g, box(0.3, 0.03, 0.045), black, [Math.cos(a) * 0.15, 0.075, Math.sin(a) * 0.15], [0, -a, 0.12]);
-    leg.castShadow = true;
-    part(g, sphere(0.025, 14, 10), black, [Math.cos(a) * 0.3, 0.028, Math.sin(a) * 0.3]);
-  }
-  part(g, cyl(0.03, 0.035, 0.18, 20), black, [0, 0.16, 0]);
-  part(g, cyl(0.022, 0.022, 0.2, 20), chrome, [0, 0.33, 0]);
-  part(g, box(0.2, 0.05, 0.22), black, [0, 0.44, 0]);
-  part(g, rbox(0.52, 0.085, 0.5, 0.035, 4), cloth, [0, 0.5, 0]).castShadow = true;
-  part(g, box(0.06, 0.32, 0.03), black, [0, 0.62, -0.27], [-0.12, 0, 0]);
-  part(g, rbox(0.48, 0.58, 0.075, 0.035, 4), clothBack, [0, 0.95, -0.3], [-0.12, 0, 0]).castShadow = true;
-  for (const x of [-0.27, 0.27]) {
-    part(g, box(0.03, 0.2, 0.03), black, [x, 0.6, -0.02]);
-    part(g, rbox(0.07, 0.03, 0.26, 0.012, 2), black, [x, 0.71, 0.02]).castShadow = true;
-  }
-  return mergeByMaterial(g);
-}
+import { placeOnSurface } from './placement';
+import { clockFace } from './screens/clockFace';
 
 /* ─── PC tower with a glass side and spinning fans ───────────────────────── */
 function buildPc(accent) {
@@ -84,38 +60,6 @@ function buildPc(accent) {
 }
 
 /* ─── Wall clock showing the visitor's own time ──────────────────────────── */
-function clockFace() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 512;
-  const paint = () => {
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#e9e5dc';
-    ctx.fillRect(0, 0, 512, 512);
-    ctx.translate(256, 256);
-    for (let i = 0; i < 60; i++) {
-      ctx.save();
-      ctx.rotate((i / 60) * Math.PI * 2);
-      ctx.fillStyle = '#25262b';
-      if (i % 5 === 0) ctx.fillRect(-4, -236, 8, 34); else ctx.fillRect(-1.5, -236, 3, 14);
-      ctx.restore();
-    }
-    ctx.fillStyle = '#25262b';
-    ctx.font = '600 44px Geist, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (let h = 1; h <= 12; h++) {
-      const a = (h / 12) * Math.PI * 2;
-      ctx.fillText(String(h), Math.sin(a) * 165, -Math.cos(a) * 165);
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-  };
-  paint();
-  const tex = new CanvasTexture(canvas);
-  tex.colorSpace = SRGBColorSpace;
-  document.fonts?.ready.then(() => { paint(); tex.needsUpdate = true; });
-  return tex;
-}
-
 function Clock() {
   const hour = useRef();
   const minute = useRef();
@@ -145,12 +89,12 @@ function Clock() {
   return (
     <group position={[x, y, ROOM.back + 0.022]}>
       <primitive object={body} />
-      <mesh material={face} position={[0, 0, -0.008]}>
+      <mesh material={face} position={[0, 0, 0.0055]}>
         <circleGeometry args={[0.128, 64]} />
       </mesh>
-      <group ref={hour} position={[0, 0, -0.004]}>{hand(0.075, 0.008, '#1d1e22')}</group>
-      <group ref={minute} position={[0, 0, -0.002]}>{hand(0.108, 0.005, '#1d1e22')}</group>
-      <group ref={second} position={[0, 0, 0]}>{hand(0.115, 0.0018, '#c0392b')}</group>
+      <group ref={hour} position={[0, 0, 0.008]}>{hand(0.075, 0.008, '#1d1e22')}</group>
+      <group ref={minute} position={[0, 0, 0.0105]}>{hand(0.108, 0.005, '#1d1e22')}</group>
+      <group ref={second} position={[0, 0, 0.013]}>{hand(0.115, 0.0018, '#c0392b')}</group>
     </group>
   );
 }
@@ -177,32 +121,19 @@ function Plant() {
   const model = useMemo(() => {
     const m = scene.clone(true);
     m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    // Turned to its narrowest and sized to stand in the gap between the wall
+    // and the desk, below the desktop, so it never reads as part of the desk.
+    m.rotation.y = 2.36;
+    m.scale.setScalar(0.66);
+    placeOnSurface(m, SPOTS.plant, { left: ROOM.left, right: DESK.x0 - 0.03, back: ROOM.back });
     return m;
   }, [scene]);
-  return <primitive object={model} position={SPOTS.plant} rotation={[0, 1.2, 0]} scale={0.95} />;
-}
-
-/* ─── Cables: lamp, laptop charger, phone ────────────────────────────────── */
-function buildCables() {
-  const g = new Group();
-  const black = plastic({ color: '#121315', roughness: 0.55 });
-  const white = plastic({ color: '#d9d9d6', roughness: 0.45 });
-  const top = DESK.top + 0.003;
-  const behind = DESK.z0 - 0.02;
-  // Lamp: from its base, across the back edge, down behind the desk.
-  part(g, tube([[SPOTS.lamp[0] - 0.05, top, SPOTS.lamp[2] - 0.03], [SPOTS.lamp[0] - 0.08, top, DESK.z0 + 0.02], [SPOTS.lamp[0] - 0.1, top - 0.01, behind], [SPOTS.lamp[0] - 0.12, 0.35, behind - 0.01], [SPOTS.lamp[0] - 0.05, 0.02, behind - 0.03]], 0.003, 36, 6), black);
-  // Laptop charger, white.
-  part(g, tube([[SPOTS.laptop[0] + 0.1, top, SPOTS.laptop[2] - 0.11], [SPOTS.laptop[0] + 0.15, top, SPOTS.laptop[2] - 0.2], [SPOTS.laptop[0] + 0.16, top, DESK.z0 + 0.005], [SPOTS.laptop[0] + 0.165, top - 0.03, behind], [SPOTS.laptop[0] + 0.17, 0.4, behind], [SPOTS.laptop[0] + 0.12, 0.02, behind - 0.005]], 0.0028, 40, 6), white);
-  // Phone cable, sagging off the back edge after crossing the desk.
-  part(g, tube([[SPOTS.phone[0] - 0.02, top, SPOTS.phone[2] - 0.075], [SPOTS.phone[0] - 0.03, top, SPOTS.phone[2] - 0.13], [SPOTS.phone[0] + 0.02, top, -0.06], [0.42, top, -0.2], [0.44, top, DESK.z0 + 0.01], [0.45, top - 0.04, behind], [0.4, 0.3, behind - 0.02], [0.3, 0.03, -0.34]], 0.0022, 60, 6), white);
-  return mergeByMaterial(g);
+  return <primitive object={model} name="plant-floor" />;
 }
 
 export default function Furniture() {
   const accent = useMemo(accentColor, []);
-  const chair = useMemo(buildChair, []);
   const bin = useMemo(buildBin, []);
-  const cables = useMemo(buildCables, []);
   const pc = useMemo(() => buildPc(accent), [accent]);
   const pcLight = useRef();
   const fan = useMemo(() => ({ o: new Object3D(), angle: 0 }), []);
@@ -233,7 +164,6 @@ export default function Furniture() {
 
   return (
     <group>
-      <primitive object={chair} position={SPOTS.chair} rotation={[0, 2.05, 0]} />
       <group position={SPOTS.pc} rotation={[0, 0, 0]}>
         <primitive object={pc.body} />
         <primitive object={pc.rotors} />
@@ -241,7 +171,6 @@ export default function Furniture() {
       </group>
       <primitive object={bin} position={SPOTS.bin} />
       <mesh geometry={missed} material={paper({ color: '#ece6d8' })} position={[SPOTS.bin[0] + 0.22, 0.03, SPOTS.bin[2] + 0.1]} castShadow />
-      <primitive object={cables} />
       <Plant />
       <Clock />
     </group>

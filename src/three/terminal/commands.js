@@ -55,7 +55,7 @@ export function createCommands(shell, act) {
           ['explore', ['ls', 'cd', 'cat', 'open', 'projects', 'experience', 'research', 'skills', 'awards', 'education']],
           ['about me', ['whoami', 'neofetch', 'resume', 'contact']],
           ['ask', ['ask', 'voice']],
-          ['desk', ['sound', 'lights', 'quality', 'tidy', 'achievements', 'credits', 'exit']],
+          ['desk', ['sound', 'lights', 'quality', 'tidy', 'reset', 'achievements', 'credits', 'exit']],
           ['shell', ['clear', 'history', 'pwd', 'echo', 'date']],
         ];
         for (const [title, names] of groups) {
@@ -227,6 +227,8 @@ export function createCommands(shell, act) {
       },
     },
     tidy: { desc: 'put everything back', run() { act.tidy(); p('tidied the desk.', 'green'); } },
+    // The screen starts over at the banner, so there's nothing to print after.
+    reset: { desc: 'reset the whole desk', run() { act.reset(); } },
     achievements: {
       desc: 'what you have found',
       run() {
@@ -263,8 +265,9 @@ export function createCommands(shell, act) {
       const name = words[0].toLowerCase();
       const special = Object.entries(hidden).find(([, h]) => h.match?.(raw));
       if (special) return special[1].run(words.slice(1), raw);
-      if (cmds[name]) return cmds[name].run(words.slice(1), raw);
-      if (hidden[name]) return hidden[name].run(words.slice(1), raw);
+      // Own properties only: `constructor` or `__proto__` must not reach Object.prototype.
+      if (Object.hasOwn(cmds, name)) return cmds[name].run(words.slice(1), raw);
+      if (Object.hasOwn(hidden, name)) return hidden[name].run(words.slice(1), raw);
       // A near-miss on a short command line is probably a typo; anything else is a question.
       const guess = words.length <= 2 ? suggest(name) : null;
       if (guess) return p([[{ t: `${name}: command not found. Did you mean `, c: 'dim' }, ...hint(guess), { t: '?', c: 'dim' }]]);
@@ -273,6 +276,7 @@ export function createCommands(shell, act) {
     complete(input) {
       const words = tokenize(input);
       const trailing = /\s$/.test(input);
+      if (!words.length) return [];
       if (words.length <= 1 && !trailing) {
         const stem = (words[0] || '').toLowerCase();
         return Object.keys(cmds).filter((n) => n.startsWith(stem)).map((n) => `${n} `);

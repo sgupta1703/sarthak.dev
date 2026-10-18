@@ -10,6 +10,7 @@ export function describe(id) {
   const about = exp ? exp.orgShort || exp.org : {
     terminal: 'Terminal', keyboard: 'Skills', projects: 'Projects', education: 'Education & certifications', awards: 'Awards',
     resume: 'Résumé', contact: 'Contact', sound: 'Sound on / off', lamp: 'Lamp on / off', window: 'Look outside',
+    clock: 'Your local time',
   }[kind] || '';
   return { name: o.name, about, exp };
 }

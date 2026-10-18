@@ -12,7 +12,22 @@ import { desk, useDesk } from '../store';
    loads, the same objects move into rigid bodies at the same poses, and the
    grab that started it carries on. */
 
-const PhysicsWorld = lazy(() => import('../systems/PhysicsWorld'));
+// Rapier is large (about 600KB compressed). Fetch its module on toy hover or
+// after the ready desk has been quiet, but only mount physics on a real grab.
+// Save-Data skips both speculative paths; grabbing still loads it normally.
+const loadPhysics = () => import('../systems/PhysicsWorld');
+const PhysicsWorld = lazy(loadPhysics);
+let physicsRequested = false;
+const canPrefetchPhysics = () => {
+  const s = useDesk.getState();
+  return !physicsRequested && !navigator.connection?.saveData && !document.hidden
+    && s.phase === 'ready' && !s.transit && !s.physics;
+};
+const prefetchPhysics = () => {
+  if (!canPrefetchPhysics() || desk.holding) return;
+  physicsRequested = true;
+  loadPhysics().catch(() => { physicsRequested = false; });
+};
 
 const CAN_PROFILE = [[0, 0], [0.026, 0], [0.031, 0.006], [0.033, 0.014], [0.033, 0.108], [0.029, 0.118], [0.027, 0.122], [0.025, 0.1225], [0, 0.121]];
 
@@ -68,7 +83,7 @@ function useToys() {
     const pens = [];
     src.traverse((o) => { if (o.isMesh && /pen_red|pen_blue/.test(`${o.name} ${o.parent?.name ?? ''}`)) pens.push(o); });
     // One pen on the legal pad, one beside the keyboard.
-    const spots = [[-0.35, 0.25, 0.45, 0.0084], [-0.24, 0.205, 1.35, 0]];
+    const spots = [[SPOTS.notepad[0] + 0.01, SPOTS.notepad[2] - 0.01, 0.45, 0.0084], [-0.24, 0.205, 1.35, 0]];
     pens.slice(0, 2).forEach((mesh, i) => {
       const { object, size } = lift(mesh);
       const [x, z, rot, pad] = spots[i];
@@ -88,7 +103,10 @@ function StillToy({ toy }) {
         e.stopPropagation();
         desk.toys.press(toy.id, e);
       }}
-      onPointerOver={() => { document.body.style.cursor = 'grab'; }}
+      onPointerOver={() => {
+        document.body.style.cursor = 'grab';
+        if (useDesk.getState().phase === 'ready') prefetchPhysics();
+      }}
       onPointerOut={() => { document.body.style.cursor = ''; }}>
       <primitive object={toy.object} />
     </group>
@@ -98,7 +116,53 @@ function StillToy({ toy }) {
 export default function Toys() {
   const toys = useToys();
   const physics = useDesk((s) => s.physics);
+  const ready = useDesk((s) => s.phase === 'ready' && !s.transit);
   const squash = useRef(new Map());
+
+  useEffect(() => {
+    if (!ready || physics || physicsRequested) return undefined;
+    let timer = 0;
+    let idle = 0;
+    let cancelled = false;
+    const connection = navigator.connection;
+    const cancel = () => {
+      clearTimeout(timer);
+      if (idle) window.cancelIdleCallback?.(idle);
+      timer = 0;
+      idle = 0;
+    };
+    const warm = () => {
+      idle = 0;
+      if (cancelled || !canPrefetchPhysics()) return;
+      // A render-quality switch may still be warming shaders while ready.
+      if (desk.holding) { schedule(); return; }
+      prefetchPhysics();
+    };
+    const schedule = () => {
+      cancel();
+      if (cancelled || !canPrefetchPhysics()) return;
+      timer = setTimeout(() => {
+        timer = 0;
+        if (cancelled || !canPrefetchPhysics()) return;
+        if (window.requestIdleCallback) idle = window.requestIdleCallback(warm);
+        else warm();
+      }, 1500);
+    };
+    // Let camera gestures, typing and shader warm-up finish first. A hidden
+    // tab or an exit cancels work that has not yet started downloading.
+    const activity = ['pointermove', 'pointerdown', 'keydown'];
+    activity.forEach((event) => window.addEventListener(event, schedule, { passive: true }));
+    document.addEventListener('visibilitychange', schedule);
+    connection?.addEventListener?.('change', schedule);
+    schedule();
+    return () => {
+      cancelled = true;
+      cancel();
+      activity.forEach((event) => window.removeEventListener(event, schedule));
+      document.removeEventListener('visibilitychange', schedule);
+      connection?.removeEventListener?.('change', schedule);
+    };
+  }, [ready, physics]);
 
   useEffect(() => {
     desk.toys = {

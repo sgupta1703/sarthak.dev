@@ -8,15 +8,24 @@ export const isPortrait = (aspect) => aspect < 0.9;
 /* Where the camera sits for a pose at this aspect ratio. Focus poses back
    off until a sphere of `radius` around the target fits the narrower FOV. */
 export function computePose(id, aspect) {
-  const ov = OVERVIEW[isPortrait(aspect) ? 'portrait' : 'landscape'];
+  const portrait = isPortrait(aspect);
+  const ov = OVERVIEW[portrait ? 'portrait' : 'landscape'];
   const pose = POSES[id];
-  if (!pose) return { position: new Vector3(...ov.position), target: new Vector3(...ov.target), fov: ov.fov };
-  const vf = ov.fov * DEG;
+  if (!pose) {
+    // Preserve the desk's width on especially narrow phones without putting
+    // the camera outside the room. Close-ups retain their tighter lens.
+    const fov = portrait
+      ? 2 * Math.atan(Math.tan(ov.fov * DEG / 2) * Math.max(1, 0.46 / Math.max(aspect, 0.3))) / DEG
+      : ov.fov;
+    return { position: new Vector3(...ov.position), target: new Vector3(...ov.target), fov };
+  }
+  const fov = portrait ? 50 : 40;
+  const vf = fov * DEG;
   const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
   const dist = (pose.radius / Math.sin(Math.min(vf, hf) / 2)) * 1.04;
   const target = new Vector3(...pose.target);
   const position = new Vector3(...pose.dir).normalize().multiplyScalar(dist).add(target);
-  return { position, target, fov: ov.fov };
+  return { position, target, fov };
 }
 
 

@@ -7,6 +7,7 @@ import { box, cyl, lathe, mergeByMaterial, part, rbox } from './geometry';
 import { metal, solid, wood, plastic } from '../materials/library';
 import SubjuGator from './SubjuGator';
 import { desk, useDesk } from '../store';
+import { placeOnSurface } from './placement';
 
 const SHELF_W = 0.98;
 const SHELF_D = 0.2;
@@ -88,10 +89,12 @@ function Succulent() {
       if (o.name?.includes('ground')) o.visible = false;
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
     });
+    const [x, y, z] = SPOTS.shelf;
+    m.scale.setScalar(0.5);
+    placeOnSurface(m, [x + SHELF_W / 2 - 0.06, y, z + 0.02], ROOM);
     return m;
   }, [scene]);
-  const [x, y, z] = SPOTS.shelf;
-  return <primitive object={model} position={[x + SHELF_W / 2 - 0.06, y, z + 0.02]} scale={0.5} />;
+  return <primitive object={model} name="plant-shelf" />;
 }
 
 export function Trophy() {

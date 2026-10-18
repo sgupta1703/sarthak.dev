@@ -46,7 +46,12 @@ export function drawCardFront(ctx, x, y, project, i) {
   ctx.fillStyle = BANDS[i % BANDS.length];
   ctx.fillRect(x, y, w, 14);
   ctx.fillStyle = '#1d1f24';
+  // Long names shrink to clear the date on the right.
+  ctx.font = '500 20px "Geist Mono", monospace';
+  const room = w - 22 - ctx.measureText(project.period).width - 18 - 50;
   ctx.font = '800 46px Geist, sans-serif';
+  const size = Math.min(46, Math.floor((46 * room) / ctx.measureText(project.name).width));
+  ctx.font = `800 ${size}px Geist, sans-serif`;
   ctx.fillText(project.name, x + 50, y + 70);
   ctx.font = '500 20px "Geist Mono", monospace';
   ctx.fillStyle = '#5b6068';

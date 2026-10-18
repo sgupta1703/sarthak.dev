@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferAttribute, CanvasTexture, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3 } from 'three';
+import { BufferAttribute, CanvasTexture, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROOM, SPOTS } from '../config';
 import { box, cyl, mergeByMaterial, part, sphere } from './geometry';
@@ -8,6 +8,7 @@ import { cork, wood } from '../materials/library';
 import { procedural } from '../materials/procedural';
 import { CARD_COLS, CARD_PX, CARD_ROWS, PINNED, drawCardAtlas } from './screens/cards';
 import { desk, useDesk } from '../store';
+import { accentColor } from '../theme';
 
 const BOARD = { w: 0.66, h: 0.46 };
 const CARD = [0.127, 0.0762];
@@ -23,7 +24,8 @@ function cardMaterial(atlas) {
     pattern: `
       vec2 cuv = vDkPos.xy / vec2(${CARD[0].toFixed(4)}, ${CARD[1].toFixed(4)}) + 0.5;
       if (!gl_FrontFacing) cuv.x = 1.0 - cuv.x;
-      float cell = vCard;
+      // Rounded: an interpolated 4.0 can arrive as 3.99999 and pick the wrong cell.
+      float cell = floor(vCard + 0.5);
       vec2 at = vec2(mod(cell, ${CARD_COLS}.0) + cuv.x, floor(cell / ${CARD_COLS}.0) + (1.0 - cuv.y) + (gl_FrontFacing ? 0.0 : ${CARD_ROWS}.0));
       at /= vec2(${CARD_COLS}.0, ${CARD_ROWS * 2}.0);
       vec3 face = texture2D(uAtlas, vec2(at.x, 1.0 - at.y)).rgb;`,
@@ -50,6 +52,8 @@ function layout() {
 
 export default function Corkboard() {
   const cards = useMemo(layout, []);
+  const focused = useDesk((s) => s.focus === 'corkboard' && s.phase === 'ready' && !s.paletteOpen);
+  const selected = useDesk((s) => s.card);
   const { board, mesh, pins, material } = useMemo(() => {
     const g = new Group();
     const [x, y] = SPOTS.corkboard;
@@ -74,6 +78,7 @@ export default function Corkboard() {
     const geometry = new PlaneGeometry(CARD[0], CARD[1]);
     geometry.setAttribute('aCard', new InstancedBufferAttribute(new Float32Array(cards.map((c) => c.index)), 1));
     const mesh = new InstancedMesh(geometry, material, cards.length);
+    mesh.name = 'corkboard:cards';
     mesh.receiveShadow = true;
     const o = new Object3D();
     cards.forEach((c, i) => {
@@ -87,11 +92,13 @@ export default function Corkboard() {
     // Push pins: a colored head on a short needle, one per card.
     const pinGeo = mergeGeometries([sphere(0.006, 14, 10).scale(1, 1, 0.8).translate(0, 0, 0.012), cyl(0.0012, 0.0012, 0.012, 8).rotateX(Math.PI / 2).translate(0, 0, 0.004)]);
     const pins = new InstancedMesh(pinGeo, new MeshStandardMaterial({ roughness: 0.35 }), cards.length);
+    pins.name = 'corkboard:pins';
     pins.castShadow = true;
     const colors = ['#e2483d', '#f2c94c', '#3d8bd9', '#4aa772', '#e2483d', '#9b6ad6', '#f2c94c', '#3d8bd9'];
+    // Through the coloured band at the top, clear of the title.
     cards.forEach((c, i) => {
       const a = c.rot;
-      o.position.set(x + c.x - Math.sin(a) * CARD[1] * 0.4, y + c.y + Math.cos(a) * CARD[1] * 0.4, z + 0.008);
+      o.position.set(x + c.x - Math.sin(a) * CARD[1] * 0.46, y + c.y + Math.cos(a) * CARD[1] * 0.46, z + 0.008);
       o.rotation.set(0, 0, 0);
       o.updateMatrix();
       pins.setMatrixAt(i, o.matrix);
@@ -99,6 +106,66 @@ export default function Corkboard() {
     });
     return { board, mesh, pins, material };
   }, [cards]);
+
+  // One small outline follows the hovered instance; cloning the instanced
+  // mesh would light up every project on the board at once.
+  const cardHover = useMemo(() => {
+    const border = 0.0018;
+    const w = CARD[0] + border * 2;
+    const h = CARD[1] + border * 2;
+    const pieces = [
+      new PlaneGeometry(w, border).translate(0, (h - border) / 2, 0),
+      new PlaneGeometry(w, border).translate(0, -(h - border) / 2, 0),
+      new PlaneGeometry(border, h - border * 2).translate((w - border) / 2, 0, 0),
+      new PlaneGeometry(border, h - border * 2).translate(-(w - border) / 2, 0, 0),
+    ];
+    const geometry = mergeGeometries(pieces);
+    pieces.forEach((piece) => piece.dispose());
+    const outline = new Mesh(geometry, new MeshBasicMaterial({ color: accentColor(), toneMapped: false, depthWrite: false }));
+    outline.name = 'corkboard:card-hover';
+    outline.visible = false;
+    outline.matrixAutoUpdate = false;
+    outline.userData.noMeasure = true;
+    outline.userData.noRaycast = true;
+    outline.raycast = () => {};
+    return outline;
+  }, []);
+
+  useEffect(() => {
+    cardHover.visible = false;
+    if (focused && useDesk.getState().hovered === 'corkboard') useDesk.setState({ hovered: null });
+    document.body.style.cursor = '';
+  }, [focused, selected, cardHover]);
+
+  useEffect(() => () => { cardHover.geometry.dispose(); cardHover.material.dispose(); }, [cardHover]);
+
+  const hoverCard = (e) => {
+    if (!focused || e.instanceId === undefined) return;
+    e.stopPropagation();
+    const index = e.instanceId;
+    if (!cards[index] || cards[index].id === useDesk.getState().card) {
+      cardHover.visible = false;
+      document.body.style.cursor = '';
+      return;
+    }
+    cardHover.matrix.copy(cards[index].matrix);
+    cardHover.matrix.elements[14] += 0.001;
+    cardHover.matrixWorldNeedsUpdate = true;
+    cardHover.visible = true;
+    document.body.style.cursor = 'pointer';
+  };
+  const leaveCard = (e) => {
+    if (!focused) return;
+    e.stopPropagation();
+    cardHover.visible = false;
+    document.body.style.cursor = '';
+  };
+  const pickCard = (e) => {
+    if (e.instanceId === undefined || e.delta > 6 || useDesk.getState().paletteOpen) return;
+    e.stopPropagation();
+    cardHover.visible = false;
+    desk.activate('corkboard', { card: cards[e.instanceId].id });
+  };
 
   // The card in hand: a twin of the pinned one that flies to the camera and turns over.
   const flyer = useMemo(() => {
@@ -165,12 +232,9 @@ export default function Corkboard() {
   return (
     <group>
       <primitive object={board} />
-      <primitive object={mesh} onClick={(e) => {
-        if (e.instanceId === undefined || e.delta > 6) return;
-        e.stopPropagation();
-        desk.activate('corkboard', { card: cards[e.instanceId].id });
-      }} />
-      <primitive object={pins} />
+      <primitive object={mesh} onPointerOver={hoverCard} onPointerMove={hoverCard} onPointerOut={leaveCard} onClick={pickCard} />
+      <primitive object={pins} onPointerOver={hoverCard} onPointerMove={hoverCard} onPointerOut={leaveCard} onClick={pickCard} />
+      <primitive object={cardHover} />
       <primitive object={flyer} />
     </group>
   );

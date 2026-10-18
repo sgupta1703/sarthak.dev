@@ -12,9 +12,11 @@ import { DEMO_LENGTH, drawPhoneDemo, drawPing } from './screens/phoneDemo';
 const PW = 0.0715;
 const PH = 0.151;
 const PT = 0.0078;
+const DEMO_FRAME_MS = 1000 / 30;
 
 export default function Phone() {
   const light = useRef();
+  const low = useDesk((s) => s.quality === 'low');
   const { body, screen } = useMemo(() => {
     const g = new Group();
     part(g, slab(PW, PH, PT, 0.011, 0.0012), metal({ color: '#3b3f45', roughness: 0.3, axis: 'y' }), [0, 0, 0]).castShadow = true;
@@ -30,7 +32,7 @@ export default function Phone() {
     return { body, screen: { canvas, tex, material } };
   }, []);
 
-  const playback = useMemo(() => ({ start: 0, playing: false, resolve: null }), []);
+  const playback = useMemo(() => ({ start: 0, paintedFrame: -1, playing: false, resolve: null }), []);
 
   useEffect(() => {
     const ctx = screen.canvas.getContext('2d');
@@ -43,6 +45,7 @@ export default function Phone() {
       play() {
         playback.resolve?.(false);
         playback.start = performance.now();
+        playback.paintedFrame = -1;
         playback.playing = true;
         desk.sfx?.notify();
         return new Promise((resolve) => { playback.resolve = resolve; });
@@ -70,9 +73,16 @@ export default function Phone() {
 
   useFrame((state, dt) => {
     if (playback.playing) {
-      const t = (performance.now() - playback.start) / 1000;
-      drawPhoneDemo(screen.canvas.getContext('2d'), screen.canvas.width, screen.canvas.height, Math.min(t, DEMO_LENGTH));
-      screen.tex.needsUpdate = true;
+      const elapsed = performance.now() - playback.start;
+      const t = elapsed / 1000;
+      const frame = Math.floor(elapsed / DEMO_FRAME_MS);
+      // Redraw/upload at 30fps independently of the camera's frame rate;
+      // time-based playback and the final frame keep the original duration.
+      if (frame !== playback.paintedFrame || t >= DEMO_LENGTH) {
+        drawPhoneDemo(screen.canvas.getContext('2d'), screen.canvas.width, screen.canvas.height, Math.min(t, DEMO_LENGTH));
+        screen.tex.needsUpdate = true;
+        playback.paintedFrame = frame;
+      }
       if (t >= DEMO_LENGTH) {
         playback.playing = false;
         playback.resolve?.(true);
@@ -93,7 +103,7 @@ export default function Phone() {
       <mesh material={screen.material} position={[0, 0, PT / 2 + 0.0006]}>
         <planeGeometry args={[PW - 0.0055, PH - 0.0055]} />
       </mesh>
-      <pointLight ref={light} position={[0, 0, 0.03]} color="#a9c4ff" distance={0.35} decay={2} intensity={0} />
+      {!low && <pointLight ref={light} position={[0, 0, 0.03]} color="#a9c4ff" distance={0.35} decay={2} intensity={0} />}
     </group>
   );
 }

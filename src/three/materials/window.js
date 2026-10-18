@@ -1,104 +1,126 @@
-import { AdditiveBlending, Color, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, Color, ShaderMaterial, Vector3, Vector4 } from 'three';
 import { NOISE } from './glsl';
 
-/* Rain on glass: static beads that swell and evaporate, plus drops that
-   slide down leaving a trail. Returns (refraction offset xy, coverage). */
+const DEG = Math.PI / 180;
+
+/* Rain on glass, at real scale (uv is metres on the pane): small beads that
+   swell and evaporate, and narrow drops running down, each leaving a thin wet
+   line and a few tiny beads behind. Returns (refraction offset xy, coverage). */
 export const RAIN = /* glsl */ `
-vec3 dkStaticDrops(vec2 uv, float t) {
-  vec2 st = uv * 46.0;
+vec3 dkStaticDrops(vec2 uv, float t, float cells) {
+  vec2 st = uv * cells;
   vec2 id = floor(st);
   vec2 f = fract(st) - 0.5;
   vec3 n = dkHash3(id);
-  vec2 c = (n.xy - 0.5) * 0.7;
-  float life = fract(t * 0.035 + n.z);
-  float size = (0.08 + 0.2 * n.x) * smoothstep(0.0, 0.15, life) * (1.0 - smoothstep(0.75, 1.0, life)) * step(0.62, fract(n.z * 7.31));
+  vec2 c = (n.xy - 0.5) * 0.6;
+  float life = fract(t * 0.05 + n.z);
+  float size = (0.07 + 0.2 * n.x * n.x) * smoothstep(0.0, 0.1, life) * (1.0 - smoothstep(0.8, 1.0, life)) * step(0.64, fract(n.z * 7.31));
   vec2 d = f - c;
-  float m = smoothstep(size, size * 0.55, length(d));
-  return vec3(d * m * 1.6, m);
+  float m = smoothstep(size, size * 0.45, length(d));
+  return vec3(d * m * 0.9, m);
 }
 
 vec3 dkSlidingDrops(vec2 uv, float t) {
-  vec2 grid = vec2(9.0, 1.4);
+  vec2 grid = vec2(26.0, 1.8);              // 3.8 cm columns, 55 cm tall cells
   vec2 st = uv * grid;
   float colId = floor(st.x);
-  float speed = 0.35 + dkHash1(colId * 13.7) * 0.45;
+  float speed = 0.5 + dkHash1(colId * 13.7) * 0.8;
   st.y += t * speed;
   vec2 id = floor(st);
   vec2 f = fract(st);
   float n = dkHash1(id.x * 3.71 + id.y * 91.3);
-  float alive = step(0.45, n);
-  // The drop's head sits low in its cell and wanders a little sideways.
-  float x = 0.5 + (n - 0.5) * 0.55 + sin(st.y * 7.0 + n * 6.0) * 0.04;
-  float headY = 0.25;
-  vec2 hd = (f - vec2(x, headY)) * vec2(grid.y / grid.x * 6.2, 1.0);
-  float head = smoothstep(0.075, 0.03, length(hd)) * alive;
-  // A trail of tiny beads above the head.
-  float trailY = fract((f.y - headY) * 9.0);
-  vec2 td = vec2((f.x - x) * 4.2, trailY - 0.5) * vec2(1.0, 0.8);
-  float trail = smoothstep(0.17, 0.06, length(td)) * step(headY, f.y) * smoothstep(1.0, headY, f.y) * alive * 0.75;
-  float m = max(head, trail);
-  return vec3(hd * head * 0.9 + vec2(td.x, 0.0) * trail * 0.02, m);
+  float alive = step(0.6, n);
+  float x = 0.5 + (n - 0.5) * 0.5 + sin(st.y * 11.0 + n * 6.0) * 0.025;
+  float headY = 0.18;
+  // Distances in metres, so the drop is round whatever the cell's shape.
+  vec2 dm = vec2((f.x - x) / grid.x, (f.y - headY) / grid.y);
+  float head = smoothstep(0.0024, 0.0011, length(dm * vec2(1.0, 0.75))) * alive;
+  float above = dm.y;
+  float fade = step(0.0, above) * exp(-above * 7.0) * alive;
+  float line = smoothstep(0.0007, 0.0002, abs(dm.x)) * fade * 0.4;
+  float k = floor(above * 120.0);
+  float bead = smoothstep(0.001, 0.0003, length(vec2(dm.x, (fract(above * 120.0) - 0.5) / 120.0)))
+             * step(0.55, dkHash1(k + id.x * 7.3 + id.y * 1.7)) * fade;
+  float m = max(head, max(line, bead));
+  return vec3(dm * 22.0 * head + vec2(dm.x * 22.0, 0.0) * bead, m);
 }
 
 vec3 dkRain(vec2 uv, float t) {
-  vec3 a = dkStaticDrops(uv, t);
+  vec3 a = dkStaticDrops(uv, t, 105.0);
+  vec3 c = dkStaticDrops(uv + 3.1, t * 1.3, 170.0) * vec3(0.7, 0.7, 0.6);
   vec3 b = dkSlidingDrops(uv, t);
-  vec3 c = dkStaticDrops(uv * 1.7 + 3.1, t * 1.3) * vec3(0.6, 0.6, 0.5);
   return vec3(a.xy + b.xy + c.xy, clamp(a.z + b.z + c.z, 0.0, 1.0));
 }
+
+/* Rain falling outside: thin slanted streaks, brightest where they cross the
+   city's light. uv is the outside view's coordinates. */
+float dkRainStreaks(vec2 uv, float t) {
+  vec2 p = uv * vec2(140.0, 9.0);
+  p.x += p.y * 0.18;
+  float col = floor(p.x);
+  float h = dkHash1(col * 1.37);
+  p.y += t * (11.0 + h * 6.0) + h * 20.0;
+  float seg = fract(p.y);
+  float on = step(0.7, dkHash1(col * 7.1 + floor(p.y) * 3.3));
+  float x = abs(fract(p.x) - 0.5);
+  return on * smoothstep(0.06, 0.0, x) * smoothstep(0.0, 0.15, seg) * smoothstep(0.55, 0.25, seg);
+}
 `;
 
-/* City at night, out of focus: layers of soft bokeh discs over a dark sky,
-   a few moving car lights, and (Lights Out) a slow star field. */
+/* The city outside: downtown San Diego across the bay at night ("San Diego
+   Skyline at Night" by Stephen Crane, Unsplash License), graded for 2am. It's
+   an ordinary photo, so each view ray is projected onto the photo's image
+   plane (as a camera would), which keeps it straight-edged and in place from
+   anywhere in the room. The bay's own reflections sway a little below the
+   waterline. */
 export const CITY = /* glsl */ `
-vec3 dkBokehLayer(vec2 uv, float scale, float radius, float density, float t, float seed) {
-  vec2 st = uv * scale;
-  vec2 id = floor(st);
-  vec2 f = fract(st) - 0.5;
-  vec3 col = vec3(0.0);
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 o = vec2(float(i), float(j));
-    vec3 h = dkHash3(id + o + seed);
-    if (h.z > density) continue;
-    vec2 c = o + (h.xy - 0.5) * 0.8;
-    float d = length(f - c);
-    float r = radius * (0.6 + h.x * 0.8);
-    float disc = smoothstep(r, r * 0.45, d);
-    float rim = smoothstep(r * 0.55, r * 0.95, d) * disc * 0.6;
-    vec3 tint = h.y < 0.45 ? vec3(1.0, 0.62, 0.32) : h.y < 0.75 ? vec3(0.85, 0.9, 1.0) : h.y < 0.88 ? vec3(1.0, 0.32, 0.25) : vec3(0.35, 0.95, 0.9);
-    float twinkle = 0.75 + 0.25 * sin(t * (0.5 + h.x * 2.0) + h.y * 40.0);
-    col += tint * (disc * 0.5 + rim * 0.3) * twinkle * (0.15 + pow(h.x, 3.0) * 1.4);
-  }
-  return col;
+uniform sampler2D uCity;
+uniform vec4 uView;    // yaw, pitch the photo faces (radians); its half-width, half-height (tangent units)
+uniform float uWater;  // the waterline, as a texture v
+uniform float uCityMix; // 0 until the photo has loaded, then fades to 1
+
+vec2 dkCityUv(vec3 dir) {
+  float y0 = uView.x, p0 = uView.y;
+  vec3 F = vec3(-cos(p0) * cos(y0), sin(p0), -cos(p0) * sin(y0));
+  vec3 R = vec3(sin(y0), 0.0, -cos(y0));
+  vec3 U = cross(R, F);
+  vec2 tp = vec2(dot(dir, R), dot(dir, U)) / max(dot(dir, F), 0.05);
+  return 0.5 + tp / (2.0 * uView.zw);
 }
 
-vec3 dkCity(vec2 uv, float t, float stars) {
-  vec3 sky = mix(vec3(0.006, 0.009, 0.02), vec3(0.012, 0.016, 0.034), smoothstep(-0.25, 0.7, uv.y));
-  // Light pollution glows above the skyline.
-  sky += vec3(0.05, 0.028, 0.022) * smoothstep(0.3, -0.35, uv.y);
-  float city = smoothstep(0.42, 0.05, uv.y);
-  vec3 col = sky;
-  col += dkBokehLayer(uv, 6.0, 0.34, 0.26, t, 1.0) * city * 0.55;
-  col += dkBokehLayer(uv + 1.7, 11.0, 0.3, 0.22, t, 7.0) * city * 0.3;
-  col += dkBokehLayer(uv + 3.3, 3.6, 0.3, 0.18, t * 0.7, 13.0) * smoothstep(0.6, 0.0, uv.y) * 0.22;
-  // Lights Out: the city dims and a star field fades in.
+vec3 dkCity(vec3 dir, vec2 bend, float t, float stars) {
+  vec2 uv = dkCityUv(dir) + bend;
+  float below = uWater - uv.y;
+  if (below > 0.0) {
+    float k = smoothstep(0.0, 0.08, below);
+    uv.x += (sin(uv.y * 900.0 + t * 1.3) * 0.0009 + sin(uv.y * 310.0 - t * 0.8) * 0.0013) * k;
+  }
+  // Until the photo arrives (it loads after the desk opens), a plain night sky.
+  vec3 plain = mix(vec3(0.012, 0.016, 0.04), vec3(0.03, 0.03, 0.05), smoothstep(uWater + 0.25, uWater - 0.05, uv.y));
+  vec3 col = mix(plain, texture2D(uCity, uv).rgb, uCityMix);
+  // Lights Out: the city dims and more stars come out over the dark sky.
   if (stars > 0.0) {
-    vec2 sp = uv * 60.0;
+    vec2 sp = vec2(atan(-dir.z, -dir.x), asin(clamp(dir.y, -1.0, 1.0))) * 63.0;
     vec3 sh = dkHash3(floor(sp));
-    float star = smoothstep(0.08, 0.0, length(fract(sp) - 0.5 - (sh.xy - 0.5) * 0.6)) * step(0.82, sh.z);
-    float band = exp(-pow((uv.y - uv.x * 0.35 - 0.2) * 3.2, 2.0)) * dkFbm(vec3(uv * 3.0, t * 0.01));
-    vec3 galaxy = vec3(0.55, 0.62, 0.85) * band * 0.35 + vec3(0.9, 0.95, 1.0) * star * (0.6 + 0.4 * sin(t * 2.0 + sh.x * 30.0));
-    col = mix(col, col * 0.25 + galaxy + sky * 0.6, stars);
+    float star = smoothstep(0.08, 0.0, length(fract(sp) - 0.5 - (sh.xy - 0.5) * 0.6)) * step(0.8, sh.z);
+    float sky = smoothstep(0.08, 0.0, dot(col, vec3(0.33))) * step(uWater + 0.04, uv.y);
+    vec3 night = vec3(0.9, 0.95, 1.0) * star * sky * (0.6 + 0.4 * sin(t * 2.0 + sh.x * 30.0));
+    col = mix(col, col * 0.3 + night, stars);
   }
   return col;
 }
 `;
 
-/* The window pane: the view outside is ray-cast onto a distant plane so it
-   moves with parallax, refracted through the drops on the glass. */
-export function createGlassMaterial({ farX = -14 } = {}) {
+/* The window pane: the photographed skyline by view direction, refracted
+   through the drops on the glass, with rain falling beyond it. */
+export function createGlassMaterial() {
   return new ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uStars: { value: 0 }, uFarX: { value: farX }, uRain: { value: 1 }, uLevel: { value: 1 } },
+    uniforms: {
+      uTime: { value: 0 }, uStars: { value: 0 }, uRain: { value: 1 }, uLevel: { value: 1 },
+      uCity: { value: null }, uCityMix: { value: 0 }, uGain: { value: 1 }, uWater: { value: 0.357 },
+      // Facing 22 deg right of straight out and 6.8 deg up, 100 deg wide (3:2).
+      uView: { value: new Vector4(22 * DEG, 6.8 * DEG, Math.tan(50 * DEG), Math.tan(50 * DEG) * 2 / 3) },
+    },
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
       varying vec2 vUv;
@@ -110,7 +132,7 @@ export function createGlassMaterial({ farX = -14 } = {}) {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uStars, uFarX, uRain, uLevel;
+      uniform float uTime, uStars, uRain, uLevel, uGain;
       varying vec3 vWorld;
       varying vec2 vUv;
       ${NOISE}
@@ -118,14 +140,22 @@ export function createGlassMaterial({ farX = -14 } = {}) {
       ${CITY}
       void main() {
         vec3 dir = normalize(vWorld - cameraPosition);
-        float t = (uFarX - cameraPosition.x) / min(dir.x, -0.05);
-        vec3 hit = cameraPosition + dir * t;
-        vec2 outside = vec2(-hit.z, hit.y - 1.6) * 0.16;
         vec2 glassUv = vec2(vWorld.z, vWorld.y);
-        vec3 drops = uRain > 0.5 ? dkRain(glassUv, uTime) : vec3(0.0);
-        vec3 base = dkCity(outside, uTime, uStars) * (0.82 - drops.z * 0.1);
-        vec3 refracted = dkCity(outside - drops.xy * 0.9, uTime, uStars);
-        vec3 col = mix(base, refracted * 0.95, drops.z * 0.9);
+        vec3 drops = vec3(0.0);
+        vec3 city = dkCity(dir, vec2(0.0), uTime, uStars) * uGain;
+        vec3 col = city * 0.82;
+        // Low quality: no drops, so no second, refracted look at the city.
+        if (uRain > 0.5) {
+          drops = dkRain(glassUv, uTime);
+          vec3 base = city * (0.82 - drops.z * 0.1);
+          // A bead bends the view by a few degrees, and flips it a little.
+          vec3 refracted = dkCity(dir, drops.xy * 0.3, uTime, uStars) * uGain;
+          col = mix(base, refracted * 0.95, drops.z * 0.8);
+          // Rain falling beyond the glass, lit by the city behind it.
+          vec2 ang = vec2(atan(-dir.z, -dir.x), asin(clamp(dir.y, -1.0, 1.0))) * 1.6;
+          float streak = dkRainStreaks(ang, uTime);
+          col += vec3(0.55, 0.6, 0.7) * streak * (0.03 + dot(city, vec3(0.33)) * 0.6);
+        }
         // A cold film on the glass and a faint highlight on each bead.
         col += vec3(0.006, 0.009, 0.014) * (1.0 - drops.z);
         col += vec3(0.3, 0.36, 0.48) * drops.z * smoothstep(0.02, 0.06, length(drops.xy)) * 0.06;

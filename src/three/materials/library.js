@@ -58,7 +58,8 @@ export function plaster({ color = '#2b313b', roughness = 0.93 } = {}) {
   return cached(`plaster:${color}`, () => procedural(new MeshStandardMaterial({ color, roughness }), {
     key: 'plaster',
     uniforms: {},
-    pattern: 'float pn = dkFbm(vDkPos * 2.6); float pf = dkNoise(vDkPos * 260.0);',
+    // The stipple fades with distance instead of sparkling.
+    pattern: 'float pn = dkFbm(vDkPos * 2.6); float pf = mix(0.5, dkNoise(vDkPos * 260.0), dkDetail(vDkPos, 260.0));',
     color: 'diffuseColor.rgb *= 0.9 + 0.16 * pn;',
     roughness: 'roughnessFactor = clamp(roughnessFactor + (pf - 0.5) * 0.08, 0.0, 1.0);',
     height: 'pf',
@@ -95,12 +96,14 @@ export function fabric({ color = '#22262d', roughness = 0.9, weave = 1400, plane
   return cached(`fabric:${color}:${weave}:${plane}`, () => procedural(new MeshPhysicalMaterial({ color, roughness, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new Color(color).offsetHSL(0, 0, 0.2) }), {
     key: `fabric-${plane}`,
     uniforms: { uWeave: { value: weave } },
+    // |sin·sin| repeats at uWeave/π per unit; from afar it settles to its
+    // mean (4/π²) instead of moiré.
     pattern: `vec2 wp = vDkPos.${plane} * uWeave;
-      float fw = sin(wp.x) * sin(wp.y);
+      float fw = mix(0.405, abs(sin(wp.x) * sin(wp.y)), dkDetail(vDkPos, uWeave * 0.3183));
       float fn = dkFbm(vDkPos * 18.0);`,
-    color: 'diffuseColor.rgb *= 0.86 + 0.12 * abs(fw) + 0.1 * fn;',
-    roughness: 'roughnessFactor = clamp(roughnessFactor - abs(fw) * 0.06, 0.0, 1.0);',
-    height: 'abs(fw)',
+    color: 'diffuseColor.rgb *= 0.86 + 0.12 * fw + 0.1 * fn;',
+    roughness: 'roughnessFactor = clamp(roughnessFactor - fw * 0.06, 0.0, 1.0);',
+    height: 'fw',
     bump: 0.00025,
   }));
 }
@@ -109,7 +112,9 @@ export function cork() {
   return cached('cork', () => procedural(new MeshStandardMaterial({ color: '#9b7148', roughness: 0.96 }), {
     key: 'cork',
     uniforms: {},
-    pattern: 'float c1 = dkNoise(vDkPos * 520.0); float c2 = dkNoise(vDkPos * 140.0 + 3.1); float c3 = dkFbm(vDkPos * 9.0);',
+    pattern: `float c1 = mix(0.5, dkNoise(vDkPos * 520.0), dkDetail(vDkPos, 520.0));
+      float c2 = mix(0.5, dkNoise(vDkPos * 140.0 + 3.1), dkDetail(vDkPos, 140.0));
+      float c3 = dkFbm(vDkPos * 9.0);`,
     color: 'diffuseColor.rgb *= mix(0.55, 1.18, c1 * 0.6 + c2 * 0.4) * (0.88 + 0.2 * c3);',
     height: 'c1 * 0.6 + c2 * 0.4',
     bump: 0.0007,

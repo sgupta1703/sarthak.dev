@@ -43,9 +43,23 @@ export class Shell {
     this.queue = [];
     this.streaming = null;
     this.hideInput = true;
+    this.booted = false;
     this.dirty = true;
     this.handlers = null;
     this.overlay = null;
+    this.timers = new Set();
+  }
+
+  /* A delayed step of a command (ping's replies, sudo's punchline). Ctrl+C
+     and Reset cancel whatever is still waiting. */
+  later(fn, ms) {
+    const id = setTimeout(() => { this.timers.delete(id); fn(); }, ms);
+    this.timers.add(id);
+  }
+
+  cancelLater() {
+    this.timers.forEach(clearTimeout);
+    this.timers.clear();
   }
 
   prompt() {
@@ -127,6 +141,7 @@ export class Shell {
   }
 
   cancel() {
+    this.cancelLater();
     if (this.streaming) { this.streaming = null; this.print('^C', 'dim'); }
     this.queue.forEach((q) => q.resolve());
     this.queue = [];

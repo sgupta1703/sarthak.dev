@@ -46,7 +46,7 @@ export function HoverLabel() {
 
 /* The objects as real buttons, in a sensible order: Tab walks through them,
    Enter picks one. Visually hidden; the hover label shows the selection. */
-const ORDER = ['monitor', 'keyboard', 'phone', 'laptop', 'notebook', 'rolodex', 'headphones', 'books', 'corkboard', 'sticky', 'shelf', 'trophy', 'filmreel', 'lamp', 'devboard', 'window'];
+const ORDER = ['monitor', 'clock', 'keyboard', 'phone', 'laptop', 'notebook', 'rolodex', 'headphones', 'books', 'corkboard', 'sticky', 'shelf', 'trophy', 'filmreel', 'lamp', 'devboard', 'window'];
 export function HotspotNav() {
   const ready = useDesk((s) => s.phase === 'ready');
   if (!ready) return null;

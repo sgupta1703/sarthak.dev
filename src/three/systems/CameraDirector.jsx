@@ -26,6 +26,7 @@ export default function CameraDirector() {
   const controls = useRef();
   const flight = useRef(null);
   const gyro = useRef({ x: 0, y: 0 });
+  const parallax = useRef({ x: 0, y: 0 });
   const { camera, size, scene } = useThree();
   const aspect = size.width / Math.max(1, size.height);
 
@@ -77,6 +78,8 @@ export default function CameraDirector() {
       if (instant || state.reducedMotion) {
         const veil = desk.veil;
         const cut = () => {
+          camera.fov = pose.fov;
+          camera.updateProjectionMatrix();
           place(pose.position, pose.target);
           flight.current = null;
           arrive(target);
@@ -87,11 +90,21 @@ export default function CameraDirector() {
       const from = camera.position.clone();
       const fromTarget = controls.current.getTarget(new Vector3());
       const distance = from.distanceTo(pose.position);
+      // Already there (Reset, Overview at the overview): no flight. A fixed
+      // lift on a zero-length flight bobbed the whole room up and down.
+      if (distance < 0.01 && fromTarget.distanceTo(pose.target) < 0.01) {
+        camera.fov = pose.fov;
+        camera.updateProjectionMatrix();
+        flight.current = null;
+        arrive(target);
+        return;
+      }
       const lift = new Vector3().addVectors(from, pose.position).multiplyScalar(0.5);
-      lift.y += 0.06 + distance * 0.08;
+      lift.y += Math.min(0.06, distance * 0.3) + distance * 0.08;
       lift.z += distance * 0.12;
       flight.current = {
         from, fromTarget, to: pose.position, toTarget: pose.target, ctrl: lift, target,
+        fromFov: camera.fov, toFov: pose.fov,
         start: performance.now(), duration: MathUtils.clamp(900 + distance * 260, 1000, 1400),
       };
       useDesk.setState({ transit: true });
@@ -100,8 +113,12 @@ export default function CameraDirector() {
     desk.back = () => {
       desk.cancelPending?.();
       desk.closeDetail?.();
+      desk.terminal?.blur();
+      useDesk.setState({ paletteOpen: false });
       desk.focus('overview');
+      desk.root?.querySelector('[data-desk-overview]')?.focus({ preventScroll: true });
     };
+    desk.cancelFlight = () => { flight.current = null; };
     // The morph hands the camera over once it lands.
     desk.settle = () => { flight.current = null; arrive(useDesk.getState().focus); };
   });
@@ -139,15 +156,19 @@ export default function CameraDirector() {
     if (state.focus === 'overview') constrain();
   }, [aspect, camera]);
 
-  useFrame((state) => {
+  useFrame((state, dt) => {
     const c = controls.current;
     const f = flight.current;
     if (!c) return;
+    const s = useDesk.getState();
+    if (s.phase !== 'ready') { flight.current = null; return; }
     if (f) {
       const k = Math.min(1, (performance.now() - f.start) / f.duration);
       const e = ease(k);
       bezier(f.from, f.ctrl, f.to, e, p);
       t.lerpVectors(f.fromTarget, f.toTarget, e);
+      camera.fov = MathUtils.lerp(f.fromFov, f.toFov, e);
+      camera.updateProjectionMatrix();
       c.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, false);
       if (k >= 1) {
         flight.current = null;
@@ -155,8 +176,6 @@ export default function CameraDirector() {
       }
       return;
     }
-    const s = useDesk.getState();
-    if (s.phase !== 'ready') return;
     if (s.focus !== 'overview') {
       // Keep the object clear of the detail panel: left of it on wide screens,
       // above the bottom sheet on phones.
@@ -171,22 +190,24 @@ export default function CameraDirector() {
       c.setFocalOffset(ox, oy, 0, !s.reducedMotion);
       return;
     }
-    if (s.reducedMotion) return;
-    // Breathing drift plus a degree or two of pointer (or tilt) parallax.
-    const time = state.clock.elapsedTime;
-    const px = (s.portrait ? gyro.current.x : state.pointer.x) * 0.035 + Math.sin(time * 0.21) * 0.01;
-    const py = (s.portrait ? -gyro.current.y : state.pointer.y) * 0.022 + Math.sin(time * 0.17) * 0.007;
-    c.setFocalOffset(px, py, 0, true);
+    // A still pointer means a still camera. Filter small parallax changes so
+    // sensor noise and sweeping the mouse across controls cannot shake the room.
+    const px = s.reducedMotion ? 0 : (s.portrait ? gyro.current.x : state.pointer.x) * 0.006;
+    const py = s.reducedMotion ? 0 : (s.portrait ? -gyro.current.y : state.pointer.y) * 0.004;
+    const blend = 1 - Math.exp(-Math.min(dt, 0.1) * 3);
+    parallax.current.x += (px - parallax.current.x) * blend;
+    parallax.current.y += (py - parallax.current.y) * blend;
+    c.setFocalOffset(parallax.current.x, parallax.current.y, 0, true);
   });
 
   return (
     <CameraControls
       ref={controls}
       makeDefault
-      smoothTime={0.32}
-      draggingSmoothTime={0.18}
-      azimuthRotateSpeed={0.35}
-      polarRotateSpeed={0.3}
+      smoothTime={0.45}
+      draggingSmoothTime={0.24}
+      azimuthRotateSpeed={0.28}
+      polarRotateSpeed={0.24}
       mouseButtons={{ left: ACTION.ROTATE, middle: ACTION.NONE, right: ACTION.NONE, wheel: ACTION.NONE }}
       touches={{ one: ACTION.TOUCH_ROTATE, two: ACTION.NONE, three: ACTION.NONE }}
       enabled={false}

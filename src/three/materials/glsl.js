@@ -44,4 +44,11 @@ vec3 dkBump(vec3 surfPos, vec3 surfNorm, float h, float strength) {
   vec3 grad = sign(det) * (dFdx(h) * strength * r1 + dFdy(h) * strength * r2);
   return normalize(abs(det) * surfNorm - grad);
 }
+
+// How much of a pattern with \`freq\` cycles per unit of p this pixel can show:
+// 1 while it's well resolved, fading to 0 by half a cycle per pixel, where it
+// would only alias into stipple or moire. Blend the pattern toward its mean.
+float dkDetail(vec3 p, float freq) {
+  return 1.0 - smoothstep(0.22, 0.5, length(fwidth(p)) * freq);
+}
 `;

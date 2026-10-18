@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { ABOUT, AWARDS, CERTS, CONTACT, EDUCATION, EXPERIENCE, PROFILE, PROJECTS, SKILLS } from '../../content/portfolio.js';
 import { Rich } from '../../site/components/Text';
@@ -16,6 +16,7 @@ async function copyEmail() {
   }
 }
 
+// A quiet, dot-separated line: the stack, coursework, a skill group.
 function Chips({ items }) {
   return <ul className="desk-chips">{items.map((t) => <li key={t}>{t}</li>)}</ul>;
 }
@@ -26,11 +27,13 @@ function Experience({ id }) {
   return (
     <>
       <p className="desk-kicker">{/research/i.test(e.role) ? 'Research' : 'Experience'}</p>
-      <h2>{e.url ? <a href={e.url} {...ext}>{e.org} ↗</a> : e.org}</h2>
-      <p className="desk-meta">{e.role} · {e.period} · {e.location}</p>
+      <h2>{e.url ? <a href={e.url} {...ext}>{e.org}<span className="desk-ext" aria-hidden="true"> ↗</span></a> : e.org}</h2>
+      <p className="desk-role">{e.role}</p>
+      <p className="desk-meta">{e.period} · {e.location}</p>
       <p className="desk-lead">{e.headline}</p>
-      <ul className="desk-bullets">{e.bullets.map((b, i) => <li key={i}><Rich text={b} /></li>)}</ul>
+      {/* The numbers first: they're what a skim takes away. */}
       {e.stats && <dl className="desk-stats">{e.stats.map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.text || `${s.value.toLocaleString('en-US')}${s.suffix || ''}`}</dd></div>)}</dl>}
+      <ul className="desk-bullets">{e.bullets.map((b, i) => <li key={i}><Rich text={b} /></li>)}</ul>
       <Chips items={e.stack} />
     </>
   );
@@ -69,7 +72,8 @@ function Education({ book }) {
     <>
       <p className="desk-kicker">Education</p>
       <h2>{EDUCATION.school}</h2>
-      <p className="desk-meta">{EDUCATION.degree} · minor in {EDUCATION.minor} · {EDUCATION.period}</p>
+      <p className="desk-role">{EDUCATION.degree}</p>
+      <p className="desk-meta">Minor in {EDUCATION.minor} · {EDUCATION.period}</p>
       <p className="desk-sub">Coursework</p>
       <Chips items={EDUCATION.coursework} />
       <p className="desk-sub">Certifications</p>
@@ -84,7 +88,8 @@ function Awards() {
     <>
       <p className="desk-kicker">Recognition</p>
       <h2>Awards &amp; presentations</h2>
-      <ul className="desk-awards">{AWARDS.map((a) => <li key={a.event}><b>{a.title}</b><span>{a.event} · {a.date}</span><small>{a.note}</small></li>)}</ul>
+      {/* "RoboSub 2025 · 2025": skip a date the event's name already carries. */}
+      <ul className="desk-awards">{AWARDS.map((a) => <li key={a.event}><b>{a.title}</b><span>{a.event}{a.event.includes(a.date) ? '' : ` · ${a.date}`}</span><small>{a.note}</small></li>)}</ul>
     </>
   );
 }
@@ -147,35 +152,124 @@ function About() {
 
 const VIEWS = { experience: Experience, project: Project, education: Education, awards: Awards, skills: Skills, resume: Resume, contact: Contact, about: About };
 
+const SHEET = '(max-width: 760px)';
+const EASE = [0.22, 1, 0.36, 1];
+
+function useSheet() {
+  const [sheet, setSheet] = useState(() => window.matchMedia(SHEET).matches);
+  useEffect(() => {
+    const query = window.matchMedia(SHEET);
+    const change = () => setSheet(query.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
+  }, []);
+  return sheet;
+}
+
+/* Long entries scroll without a scrollbar; the edge with more beyond it
+   fades out instead. Set on the element directly, so scrolling never
+   re-renders the panel. */
+function edgeFade(el) {
+  if (!el) return undefined;
+  const update = () => {
+    el.dataset.above = el.scrollTop > 2;
+    el.dataset.below = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+  };
+  update();
+  el.addEventListener('scroll', update, { passive: true });
+  const resize = new ResizeObserver(update);
+  resize.observe(el);
+  for (const child of el.children) resize.observe(child);
+  return () => { el.removeEventListener('scroll', update); resize.disconnect(); };
+}
+
+/* Whether the last input was a pointer (click, tap) or the keyboard. */
+let pointerInput = false;
+function useInputModality() {
+  useEffect(() => {
+    const pointer = () => { pointerInput = true; };
+    const key = () => { pointerInput = false; };
+    window.addEventListener('pointerdown', pointer, true);
+    window.addEventListener('keydown', key, true);
+    return () => { window.removeEventListener('pointerdown', pointer, true); window.removeEventListener('keydown', key, true); };
+  }, []);
+}
+
 /* The detail card beside (or, on phones, under) whatever you're looking at. */
 export default function Panel() {
   const panel = useDesk((s) => s.panel);
   const reduced = useDesk((s) => s.reducedMotion);
+  const sheet = useSheet();
+  useInputModality();
   const closeRef = useRef(null);
+  const panelRef = useRef(null);
+  const returnFocus = useRef(null);
+  const wasOpen = useRef(false);
   const View = panel && VIEWS[panel.kind];
 
   useEffect(() => {
-    if (panel && !useDesk.getState().terminalFocused) requestAnimationFrame(() => closeRef.current?.focus({ preventScroll: true }));
+    let frame = 0;
+    if (panel) {
+      if (!wasOpen.current) returnFocus.current = document.activeElement;
+      wasOpen.current = true;
+      // Focus moves into the dialog either way. From the keyboard it lands on
+      // Close, with its ring; after a click or tap, on the card itself, so
+      // there's no ring the visitor didn't ask for.
+      if (!useDesk.getState().terminalFocused) {
+        frame = requestAnimationFrame(() => (pointerInput ? panelRef.current : closeRef.current)?.focus({ preventScroll: true }));
+      }
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      const active = document.activeElement;
+      const previous = returnFocus.current;
+      if (panelRef.current?.contains(active) || active === document.body) {
+        frame = requestAnimationFrame(() => {
+          const target = previous?.isConnected && previous !== document.body && !previous.disabled && !previous.closest('.desk-panel')
+            ? previous : desk.root?.querySelector('[data-desk-overview]');
+          target?.focus({ preventScroll: true });
+        });
+      }
+      returnFocus.current = null;
+    }
+    return () => cancelAnimationFrame(frame);
   }, [panel]);
 
+  // Slides in from the side it's docked to. No blur filter: animating one over
+  // a backdrop blur costs frames. Switching objects crossfades in place, the
+  // old card lifted out of the layout so the new one never shares its width.
+  const axis = sheet ? 'y' : 'x';
+  const motionProps = reduced
+    ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.15 } }, exit: { opacity: 0, transition: { duration: 0.12 } } }
+    : {
+        initial: { opacity: 0, [axis]: 14, scale: 0.985 },
+        animate: { opacity: 1, x: 0, y: 0, scale: 1, transition: { duration: 0.36, ease: EASE } },
+        exit: { opacity: 0, scale: 0.99, transition: { duration: 0.16, ease: 'easeOut' } },
+      };
+  const onClose = useCallback(() => desk.closeDetail(), []);
+
   return (
-    <AnimatePresence>
-      {View && (
-        <Motion.aside
-          key={`${panel.kind}-${panel.id}-${panel.book ?? ''}`}
-          className="desk-panel"
-          role="dialog"
-          aria-label="Details"
-          initial={reduced ? { opacity: 0 } : { opacity: 0, x: 24, filter: 'blur(6px)' }}
-          animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, x: 16, filter: 'blur(4px)' }}
-          transition={{ duration: reduced ? 0.15 : 0.38, ease: [0.22, 1, 0.36, 1] }}
-          data-lenis-prevent
-        >
-          <button ref={closeRef} type="button" className="desk-panel-close" aria-label="Close details" onClick={() => desk.closeDetail()}>×</button>
-          <div className="desk-panel-body"><View {...panel} /></div>
-        </Motion.aside>
-      )}
-    </AnimatePresence>
+    <div className="desk-panel-frame">
+      <AnimatePresence mode="popLayout">
+        {View && (
+          <Motion.aside
+            ref={panelRef}
+            key={`${panel.kind}-${panel.id}-${panel.book ?? ''}`}
+            className="desk-panel"
+            role="dialog"
+            aria-label="Details"
+            tabIndex={-1}
+            {...motionProps}
+            data-lenis-prevent
+          >
+            <button ref={closeRef} type="button" className="desk-panel-close" aria-label="Close details" onClick={onClose}>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <path d="M2 2l8 8M10 2l-8 8" />
+              </svg>
+            </button>
+            <div className="desk-panel-body" ref={edgeFade}><View {...panel} /></div>
+          </Motion.aside>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

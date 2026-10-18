@@ -1,14 +1,14 @@
-import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
+import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three';
 
 /* Draws the terminal into an offscreen 2D canvas that the monitor uses as a
-   texture, so the text gets bloom and its brightness lights the room.
+   texture. Keep glyphs crisp while their brightness lights the room.
    Lines are arrays of segments { t: text, c: color key }; wrapping happens at
    draw time, so the same history reflows when the column count changes. */
 
 export const PALETTE = {
   bg: '#05080c',
   fg: '#c6d3df',
-  dim: '#66788a',
+  dim: '#8b9dad',
   accent: '#9bc8e8',
   green: '#8fe3a8',
   yellow: '#f0d08a',
@@ -19,6 +19,10 @@ export const PALETTE = {
 };
 
 const FONT_FAMILY = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+// The canvas is about twice the monitor's projected desktop width. Size type
+// for that display size, rather than fitting a desktop terminal into a texture.
+const FONT_SIZE = 32;
+const FONT_WEIGHT = 500;
 
 export class TerminalSurface {
   constructor({ width = 1536, height = 864 } = {}) {
@@ -28,29 +32,36 @@ export class TerminalSurface {
     this.ctx = this.canvas.getContext('2d');
     this.texture = new CanvasTexture(this.canvas);
     this.texture.colorSpace = SRGBColorSpace;
-    this.texture.minFilter = LinearMipmapLinearFilter;
+    // Mipmap blending softened already-small text and rebuilt a full mip chain
+    // on each keystroke. Bilinear sampling keeps the focused panel legible.
+    this.texture.minFilter = LinearFilter;
+    this.texture.magFilter = LinearFilter;
+    this.texture.generateMipmaps = false;
     this.texture.anisotropy = 8;
-    this.fontSize = 22;
+    this.fontSize = FONT_SIZE;
     this.padX = 40;
     this.padY = 34;
     this.dirty = true;
     this.luminance = 0.08;
     this.setScale(1);
     this.background = this.paintBackground();
-    document.fonts?.load(`${this.fontSize}px "Geist Mono"`).then(() => { this.measure(); this.dirty = true; }).catch(() => {});
+    Promise.all([
+      document.fonts?.load(`${FONT_WEIGHT} ${this.fontSize}px "Geist Mono"`),
+      document.fonts?.load(`600 ${this.fontSize}px "Geist Mono"`),
+    ]).then(() => { this.measure(); this.dirty = true; }).catch(() => {});
   }
 
   /* Larger type for narrow screens (phones in portrait). */
   setScale(scale) {
-    this.fontSize = Math.round(22 * scale);
-    this.lineHeight = Math.round(this.fontSize * 1.42);
+    this.fontSize = Math.round(FONT_SIZE * scale);
+    this.lineHeight = Math.round(this.fontSize * 1.36);
     this.measure();
     this.dirty = true;
   }
 
   measure() {
     const { ctx } = this;
-    ctx.font = `400 ${this.fontSize}px ${FONT_FAMILY}`;
+    ctx.font = `${FONT_WEIGHT} ${this.fontSize}px ${FONT_FAMILY}`;
     this.charW = ctx.measureText('M').width;
     this.cols = Math.max(20, Math.floor((this.canvas.width - this.padX * 2) / this.charW));
     this.rows = Math.max(6, Math.floor((this.canvas.height - this.padY * 2) / this.lineHeight));
@@ -69,8 +80,6 @@ export class TerminalSurface {
     glow.addColorStop(1, 'rgba(0, 0, 0, 0.35)');
     c.fillStyle = glow;
     c.fillRect(0, 0, bg.width, bg.height);
-    c.fillStyle = 'rgba(255, 255, 255, 0.012)';
-    for (let y = 0; y < bg.height; y += 4) c.fillRect(0, y, bg.width, 1);
     return bg;
   }
 
@@ -106,8 +115,9 @@ export class TerminalSurface {
   draw(state) {
     const { ctx, canvas } = this;
     ctx.drawImage(this.background, 0, 0);
-    ctx.font = `400 ${this.fontSize}px ${FONT_FAMILY}`;
+    ctx.font = `${FONT_WEIGHT} ${this.fontSize}px ${FONT_FAMILY}`;
     ctx.textBaseline = 'top';
+    ctx.shadowBlur = 0;
 
     const rows = [];
     for (const line of state.lines) rows.push(...this.wrap(line, this.cols));
@@ -137,11 +147,9 @@ export class TerminalSurface {
       for (const seg of row) {
         const color = PALETTE[seg.c] || seg.c || PALETTE.fg;
         ctx.fillStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = seg.c === 'dim' ? 0 : 6;
         if (seg.b) ctx.font = `600 ${this.fontSize}px ${FONT_FAMILY}`;
         ctx.fillText(seg.t, x, y);
-        if (seg.b) ctx.font = `400 ${this.fontSize}px ${FONT_FAMILY}`;
+        if (seg.b) ctx.font = `${FONT_WEIGHT} ${this.fontSize}px ${FONT_FAMILY}`;
         x += seg.t.length * this.charW;
         lit += seg.t.replace(/\s/g, '').length;
       }
@@ -151,10 +159,7 @@ export class TerminalSurface {
     const cursorScreenRow = cursorRow - first;
     if (state.cursorOn && cursorRow >= 0 && cursorScreenRow >= 0 && cursorScreenRow < visible) {
       ctx.fillStyle = PALETTE.accent;
-      ctx.shadowColor = PALETTE.accent;
-      ctx.shadowBlur = 10;
       ctx.fillRect(this.padX + cursorCol * this.charW, this.padY + cursorScreenRow * this.lineHeight + 2, this.charW, this.lineHeight - 6);
-      ctx.shadowBlur = 0;
     }
     if (state.overlay) state.overlay(ctx, this);
 

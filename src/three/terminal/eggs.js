@@ -70,7 +70,7 @@ export function installEggs(commands, shell, act) {
       if (!/rm\s+-(rf|fr)/i.test(raw)) return p('sarthak is not in the sudoers file. This incident will be reported.', 'red');
       glitch();
       desk.sfx?.glitch();
-      setTimeout(() => {
+      shell.later(() => {
         p([[{ t: 'rm: it is dangerous to operate recursively on ', c: 'red' }, { t: '/', c: 'white' }], [{ t: 'nice try.', c: 'yellow', b: true }]]);
         desk.achieve?.('sudo');
       }, 1450);
@@ -87,13 +87,14 @@ export function installEggs(commands, shell, act) {
         return p(host ? `ping: ${host}: try \`ping subjugator\`` : 'usage: ping <host>', 'dim');
       }
       act.focus('shelf');
-      setTimeout(() => {
+      shell.later(() => {
         useDesk.setState({ subSpin: true });
         desk.sfx?.sonar();
       }, 1300);
+      // Not cancellable: whatever stops the ping, the sub must stop spinning.
       setTimeout(() => useDesk.setState({ subSpin: false }), 5600);
       p([[{ t: 'PING subjugator (10.0.0.9): 56 data bytes', c: 'fg' }]]);
-      [0, 1, 2, 3].forEach((i) => setTimeout(() => {
+      [0, 1, 2, 3].forEach((i) => shell.later(() => {
         p([[{ t: `64 bytes from subjugator: icmp_seq=${i} ttl=64 time=${(12 + Math.random() * 9).toFixed(1)} ms`, c: 'cyan' }]]);
         if (i === 3) { p('--- thrusters responding ---', 'green'); desk.achieve?.('ping'); }
       }, 1400 + i * 900));

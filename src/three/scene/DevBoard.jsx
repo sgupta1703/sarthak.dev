@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BoxGeometry, CanvasTexture, Color, Group, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, SRGBColorSpace, Vector3 } from 'three';
 import { DESK, SPOTS } from '../config';
-import { box, cyl, mergeByMaterial, part, rbox, tube } from './geometry';
+import { box, cyl, mergeByMaterial, part, rbox } from './geometry';
 import { metal, plastic, rubber, solid } from '../materials/library';
 import { drawPcb } from './screens/pcb';
 
@@ -22,8 +22,8 @@ function pcbMaterial(seed, labels) {
 }
 
 /* A generic software-defined radio board (the EdgeAI Lab's hardware-in-the-
-   loop work) with two antennas, a ribbon cable to a small compute module, and
-   status LEDs that blink like a link under test. */
+   loop work) with two antennas, a small compute module beside it, and status
+   LEDs that blink like a link under test. */
 export default function DevBoard() {
   const tint = useMemo(() => new Color(), []);
   const { body, leds } = useMemo(() => {
@@ -47,7 +47,7 @@ export default function DevBoard() {
       part(g, cyl(0.0058, 0.0058, 0.012, 14), rubber({ color: '#151619', roughness: 0.6 }), [0.085, 0.012, z], [0, 0, -0.5]);
       ant.castShadow = true;
     }
-    // USB-C and a header the ribbon plugs into.
+    // USB-C port and a pin header.
     part(g, rbox(0.009, 0.0032, 0.007, 0.0012, 1), shield, [-0.066, 0.0085, -0.01]);
     part(g, box(0.034, 0.008, 0.008), plastic({ color: '#111', roughness: 0.6 }), [-0.02, 0.0105, 0.04]);
     // The compute module.
@@ -55,14 +55,6 @@ export default function DevBoard() {
     part(g, box(0.085, 0.0016, 0.056), pi, [-0.012, 0.0028, 0.12], [0, 0.3, 0]);
     part(g, rbox(0.03, 0.012, 0.03, 0.002, 2), metal({ color: '#2b2e33', roughness: 0.5 }), [-0.015, 0.009, 0.118], [0, 0.3, 0]);
     for (let i = 0; i < 6; i++) part(g, box(0.028, 0.006, 0.0015), metal({ color: '#2b2e33', roughness: 0.5 }), [-0.015, 0.0175, 0.106 + i * 0.005], [0, 0.3, 0]);
-    // Ribbon cable: a flat grey band with a red edge, drooping between the two.
-    const ribbon = [[-0.02, 0.0145, 0.044], [-0.025, 0.03, 0.065], [-0.03, 0.012, 0.09], [-0.03, 0.0065, 0.1]];
-    for (let i = 0; i < 10; i++) {
-      const off = (i - 4.5) * 0.0012;
-      part(g, tube(ribbon.map(([x, y, z]) => new Vector3(x + off, y, z)), 0.0006, 20, 4), i === 0 ? solid('#9e2b25', 0.6) : solid('#9ea3a8', 0.6));
-    }
-    // USB cable off the back of the desk.
-    part(g, tube([[-0.07, 0.0085, -0.01], [-0.1, 0.004, -0.02], [-0.14, 0.003, -0.12], [-0.16, 0.003, -0.3]], 0.0022, 24, 6), plastic({ color: '#1a1b1e', roughness: 0.55 }));
     const body = mergeByMaterial(g);
     body.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     // Four status LEDs in one draw call; instance colors above 1 feed the bloom.

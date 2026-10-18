@@ -34,3 +34,7 @@ dist-ssr
 .env.development.local
 .env.staging
 
+
+# Local working files: screenshot runs and session handoff notes
+shots/
+update.md

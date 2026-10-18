@@ -48,6 +48,7 @@ const behaviors = {
   resume() { openPanel({ kind: 'resume', id: 'resume' }); },
   contact() { openPanel({ kind: 'contact', id: 'contact' }); },
   window() { desk.hint?.(useDesk.getState().sound ? 'Rain, and the city at 2am.' : 'Turn the sound on (the headphones) to hear the rain.'); },
+  clock() { desk.hint?.(`${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} where you are.`); },
 };
 
 export function closeDetail() {

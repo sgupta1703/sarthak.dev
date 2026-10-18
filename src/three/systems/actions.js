@@ -41,6 +41,31 @@ export const actions = {
   setSound(on) { useDesk.getState().setSound(on); },
   setLights(on) { useDesk.setState({ lights: on }); desk.onLights?.(on); },
   tidy() { desk.physics?.tidy(); },
+  // Everything back where it started: toys (wherever they were thrown) and
+  // paper balls, the lamp, the mouse, the lights, the monitor (back to its
+  // banner, with any answer or spoken reply stopped) and the camera at the
+  // overview. Sound and quality settings, achievements and the terminal's
+  // command history stay.
+  reset() {
+    desk.cancelPending?.();
+    desk.closeDetail?.();
+    // A tear or grab made while physics was still loading would otherwise run
+    // as soon as it arrives, after the reset.
+    if (desk.toys) desk.toys.pending = null;
+    desk.physics?.tidy?.();
+    desk.mouse?.reset();
+    desk.voice?.stop();
+    desk.keyboard?.releaseAll();
+    desk.terminal?.reset();
+    const { lights, focus } = useDesk.getState();
+    useDesk.setState({ lampPose: null, lamp: true, party: false, subSpin: false });
+    if (!lights) actions.setLights(true);
+    // At the overview, focusing it again undoes any orbit; the camera skips
+    // the flight when it's already in place.
+    if (focus !== 'overview') desk.back?.();
+    else desk.focus?.('overview');
+    desk.hint?.('Desk reset.');
+  },
   exit() { desk.bridge?.requestExit(); },
   achievements() { return desk.achievementList?.() || []; },
   credits() {

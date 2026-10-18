@@ -1,6 +1,8 @@
 import { create } from 'zustand';
+import { cachedTier } from './launch';
 
 const STORAGE = 'desk3d';
+const TIERS = ['high', 'mid', 'low'];
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE)) || {}; }
@@ -26,11 +28,13 @@ export const useDesk = create((set, get) => ({
   inspect: false,         // SubjuGator held in front of the camera
   card: null,             // project id of the corkboard card in hand
   book: null,             // book pulled from the stack
-  quality: ['high', 'mid', 'low'].includes(saved.quality) ? saved.quality : 'high',
-  qualityMode: ['high', 'mid', 'low'].includes(saved.quality) ? saved.quality : 'auto',
+  // A pinned tier, else the one detected for this GPU last time (confirmed before any shader compiles).
+  quality: TIERS.includes(saved.quality) ? saved.quality : TIERS.includes(cachedTier()) ? cachedTier() : 'high',
+  qualityMode: TIERS.includes(saved.quality) ? saved.quality : 'auto',
   reducedMotion: false,
   portrait: false,
   postOn: false,          // effects run once the screen has switched to the terminal
+  compiled: false,        // the scene's shaders are linked and it's being drawn (systems/warm.js)
   lamp: true,
   lights: true,           // `lights off` from the terminal
   party: false,           // Konami code
@@ -81,4 +85,6 @@ export const desk = {
   physics: {},
   camera: null,
   gl: null,
+  environment: null,      // resolves once the prefiltered environment is set (systems/Lighting.jsx)
+  holding: false,         // rendering paused while a new tier's shaders link (systems/Quality.jsx)
 };

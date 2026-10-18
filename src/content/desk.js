@@ -4,12 +4,13 @@
    opens; titles and copy always come from portfolio.js.
 
    opens.kind: experience | projects | education | awards | resume | contact
-               | terminal | sound | lamp | window | keyboard */
+               | terminal | sound | lamp | window | keyboard | clock */
 import { EXPERIENCE, PROJECTS } from './portfolio.js';
 
 export const DESK_OBJECTS = [
   { id: 'monitor', name: 'Monitor', opens: { kind: 'terminal' }, aliases: ['terminal', 'screen', 'computer', 'pc'] },
   { id: 'keyboard', name: 'Keyboard', opens: { kind: 'keyboard' }, aliases: ['keys', 'typing'] },
+  { id: 'clock', name: 'Desk clock', opens: { kind: 'clock' }, aliases: ['time', 'digital clock'] },
   { id: 'phone', name: 'Phone', opens: { kind: 'experience', id: 'qualcomm' }, aliases: ['qualcomm', 'snapdragon', 'on-device', 'voice'] },
   { id: 'laptop', name: 'Laptop', opens: { kind: 'experience', id: 'lingua' }, aliases: ['lingua', 'lms', 'deo'] },
   { id: 'devboard', name: 'Radio board', opens: { kind: 'experience', id: 'edgeai' }, aliases: ['edgeai', 'edge ai', 'radio', 'sdr', 'hil', 'dev board', 'research'] },

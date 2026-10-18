@@ -1,8 +1,10 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import { AgXToneMapping, SRGBColorSpace } from 'three';
 import { desk, useDesk } from './store';
 import Scene from './scene/Scene';
+import { MODELS } from './scene/models';
 import Morph from './systems/Morph';
 import CameraDirector from './systems/CameraDirector';
 import FrameStats from './systems/FrameStats';
@@ -50,6 +52,10 @@ export default function Experience({ open, session, bridge }) {
       uninteract();
       unachieve();
       unvoice();
+      // The loader cache keeps failed downloads too, so a retry would fail
+      // without asking the network again. Cleared here rather than inside the
+      // canvas: a download that fails at once means the scene never mounts.
+      for (const url of MODELS) useGLTF.clear(url);
     };
   }, []);
 
@@ -113,16 +119,20 @@ export default function Experience({ open, session, bridge }) {
         dpr={DPR}
         gl={{ antialias: false, powerPreference: 'high-performance', stencil: false, alpha: false }}
         camera={{ fov: 40, near: 0.01, far: 40, position: [0.9, 1.4, 1.8] }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, scene }) => {
           gl.toneMapping = AgXToneMapping;
           gl.toneMappingExposure = 1;
           gl.outputColorSpace = SRGBColorSpace;
           desk.gl = gl;
+          // Not drawn until its shaders are linked (systems/Morph.jsx), not even
+          // for the first frame, which can come before Morph's effects run.
+          scene.visible = false;
         }}
       >
         <color attach="background" args={['#020306']} />
         <Suspense fallback={null}>
           <Scene />
+          <SceneReady />
         </Suspense>
         <CameraDirector />
         <TerminalSystem />
@@ -144,6 +154,16 @@ export default function Experience({ open, session, bridge }) {
       <Loader />
     </div>
   );
+}
+
+// This effect only runs once the suspended scene has committed its objects.
+function SceneReady() {
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    scene.userData.deskReady = true;
+    return () => { scene.userData.deskReady = false; };
+  }, [scene]);
+  return null;
 }
 
 /* On unmount, free what three won't free by itself: every geometry, material

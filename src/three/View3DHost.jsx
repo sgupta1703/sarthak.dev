@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { deskUrl, loadExperience, loadSnapshot, pageUrl, readDeskUrl, supportsWebGL2 } from './launch';
+import { deskUrl, loadExperience, loadSnapshot, pageUrl, prefetch3D, readDeskUrl, supportsWebGL2 } from './launch';
 import { stage } from '../site/stage';
 import { toast } from '../site/actions';
 import './view3d.css';
@@ -9,7 +9,15 @@ const Experience = lazy(loadExperience);
 // After leaving, the desk stays parked this long so a quick return is
 // instant; then it's unmounted and its GPU memory released.
 const DISPOSE_AFTER = 45000;
+const LOAD_TIMEOUT = 25000;
 const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function uncoverPage() {
+  document.getElementById('root')?.removeAttribute('inert');
+  document.documentElement.classList.remove('is-3d');
+  stage.paused = false;
+  window.__lenis?.start();
+}
 
 class Boundary extends Component {
   state = { failed: false };
@@ -30,47 +38,98 @@ export default function View3DHost() {
   const pushed = useRef(false);
   const opener = useRef(null);
   const disposeTimer = useRef(0);
+  const attempt = useRef(0);
+  const cancelLoad = useRef(null);
+
+  const restoreFocus = useCallback(() => {
+    const target = opener.current?.isConnected ? opener.current : document.querySelector('[data-view3d]');
+    target?.focus?.({ preventScroll: true });
+  }, []);
 
   const start = useCallback(async ({ focus = null, direct = false, fromHistory = false } = {}) => {
     if (busy.current || isOpen.current || !supportsWebGL2()) return;
+    const id = ++attempt.current;
     busy.current = true;
     clearTimeout(disposeTimer.current);
     opener.current = document.activeElement;
     const reduced = prefersReduced();
     const morph = !direct && !reduced;
     setBoot(morph ? 'pill' : 'screen');
+    // Deep links and clicks that came without a hover start everything here.
+    prefetch3D();
+    let timer;
     try {
-      const [, shot] = await Promise.all([
-        loadExperience(),
-        morph ? loadSnapshot().then((m) => m.snapshot()) : null,
+      const [, shot] = await Promise.race([
+        Promise.all([
+          loadExperience(),
+          morph ? loadSnapshot().then((m) => m.snapshot()) : null,
+        ]),
+        new Promise((_, reject) => {
+          cancelLoad.current = () => reject(new Error('Desk loading cancelled.'));
+          timer = setTimeout(() => reject(new Error('Desk loading timed out.')), LOAD_TIMEOUT);
+        }),
       ]);
+      if (attempt.current !== id) return;
       if (!fromHistory) {
         window.history.pushState({ desk: true }, '', deskUrl(focus));
-        pushed.current = true;
       }
+      pushed.current = window.history.state?.desk === true;
       isOpen.current = true;
-      setSession({ id: Date.now(), entry: morph && shot ? 'morph' : direct ? 'direct' : 'fade', snapshot: shot, focus });
+      setSession({ id, entry: morph && shot ? 'morph' : direct ? 'direct' : 'fade', snapshot: shot, focus });
       setOpen(true);
     } catch {
+      if (attempt.current !== id) return;
       setBoot(null);
       if (fromHistory) window.history.replaceState(null, '', pageUrl());
       toast('Couldn’t load the 3D desk. Check your connection and try again.');
     } finally {
-      busy.current = false;
+      clearTimeout(timer);
+      if (attempt.current === id) {
+        busy.current = false;
+        cancelLoad.current = null;
+      }
     }
   }, []);
 
   const close = useCallback(() => {
-    if (!isOpen.current) return;
+    ++attempt.current;
+    cancelLoad.current?.();
+    cancelLoad.current = null;
+    busy.current = false;
+    const wasOpen = isOpen.current;
+    isOpen.current = false;
+    setBoot(null);
     setOpen(false);
-  }, []);
+    if (!wasOpen) {
+      uncoverPage();
+      restoreFocus();
+    }
+  }, [restoreFocus]);
+
+  const requestExit = useCallback(() => {
+    const goBack = pushed.current;
+    pushed.current = false;
+    close();
+    if (goBack) window.history.back();
+    else if (readDeskUrl()) window.history.replaceState(null, '', pageUrl());
+  }, [close]);
+
+  const failed = useCallback(() => {
+    close();
+    uncoverPage();
+    pushed.current = false;
+    setSession(null);
+    if (readDeskUrl()) window.history.replaceState(null, '', pageUrl());
+    restoreFocus();
+    toast('The 3D desk hit a problem, so you’re back on the page.');
+  }, [close, restoreFocus]);
 
   useEffect(() => {
     const onOpen = (event) => start({ focus: event.detail?.focus || null });
     const onPop = () => {
       const want = readDeskUrl();
-      if (want && !isOpen.current) start({ focus: want.focus, fromHistory: true });
-      else if (!want && isOpen.current) { pushed.current = false; close(); }
+      if (want && !isOpen.current && !busy.current) start({ focus: want.focus, fromHistory: true });
+      else if (!want && (isOpen.current || busy.current)) { pushed.current = false; close(); }
     };
     const onDispose = () => { if (!isOpen.current && !busy.current) setSession(null); };
     window.addEventListener('desk:open', onOpen);
@@ -87,6 +146,11 @@ export default function View3DHost() {
       window.removeEventListener('popstate', onPop);
       window.removeEventListener('desk:dispose', onDispose);
       clearTimeout(disposeTimer.current);
+      ++attempt.current;
+      cancelLoad.current?.();
+      cancelLoad.current = null;
+      busy.current = false;
+      uncoverPage();
     };
   }, [start, close]);
 
@@ -98,40 +162,22 @@ export default function View3DHost() {
       window.__lenis?.stop();
       setBoot(null);
     },
-    uncover() {
-      document.getElementById('root')?.removeAttribute('inert');
-      document.documentElement.classList.remove('is-3d');
-      stage.paused = false;
-      window.__lenis?.start();
-    },
+    uncover: uncoverPage,
     snapshot: () => loadSnapshot().then((m) => m.snapshot()),
     setFocus(id) {
       if (isOpen.current) window.history.replaceState(window.history.state, '', deskUrl(id));
     },
     // The desk's exit button: step back through history when we added the
     // entry, so the browser's back button and ours stay in sync.
-    requestExit() {
-      if (pushed.current) { pushed.current = false; window.history.back(); }
-      else { window.history.replaceState(null, '', pageUrl()); close(); }
-    },
+    requestExit,
+    failed,
     exited() {
-      isOpen.current = false;
+      if (isOpen.current || busy.current) return;
       clearTimeout(disposeTimer.current);
       disposeTimer.current = setTimeout(() => window.dispatchEvent(new Event('desk:dispose')), DISPOSE_AFTER);
-      const target = opener.current?.isConnected ? opener.current : document.querySelector('[data-view3d]');
-      target?.focus?.({ preventScroll: true });
+      restoreFocus();
     },
-  }), [close]);
-
-  const failed = useCallback(() => {
-    bridge.uncover();
-    isOpen.current = false;
-    setOpen(false);
-    setSession(null);
-    setBoot(null);
-    if (readDeskUrl()) window.history.replaceState(null, '', pageUrl());
-    toast('The 3D desk hit a problem, so you’re back on the page.');
-  }, [bridge]);
+  }), [requestExit, failed, restoreFocus]);
 
   return createPortal(
     <>
@@ -142,9 +188,16 @@ export default function View3DHost() {
           </Suspense>
         </Boundary>
       )}
-      {boot === 'pill' && <div className="desk-boot-pill" role="status" data-desk-skip=""><span className="desk-boot-spinner" aria-hidden="true" />Booting the desk…</div>}
+      {boot === 'pill' && (
+        <div className="desk-boot-pill" data-desk-skip="">
+          <span className="desk-boot-spinner" aria-hidden="true" />
+          <span role="status">Booting the desk…</span>
+          <button type="button" className="desk-boot-exit" onClick={requestExit}>Back to site</button>
+        </div>
+      )}
       {boot === 'screen' && (
         <div className="desk-boot-screen" role="status" data-desk-skip="">
+          <button type="button" className="desk-boot-exit" onClick={requestExit}>← Back to site</button>
           <p>SG-BIOS v2.0 · Gainesville, FL</p>
           <p>Checking memory… OK</p>
           <p>Loading the desk<span className="desk-boot-dots" aria-hidden="true" /></p>

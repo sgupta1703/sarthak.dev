@@ -8,7 +8,7 @@ import { useDesk } from '../store';
 import { createScreenMaterial } from '../materials/screen';
 import { TerminalSurface } from '../terminal/surface';
 import { metal, plastic, glow } from '../materials/library';
-import { box, mergeByMaterial, part, rbox, slab, tube } from './geometry';
+import { box, mergeByMaterial, part, rbox, slab } from './geometry';
 import { fx } from '../fx';
 import { desk } from '../store';
 
@@ -33,8 +33,6 @@ function buildMonitor() {
   const neckBottom = -STAND_DROP + 0.012;
   part(g, rbox(0.065, neckTop - neckBottom, 0.018, 0.006, 2), alu, [0, (neckTop + neckBottom) / 2, -0.074]).castShadow = true;
   part(g, rbox(0.26, 0.012, 0.19, 0.006, 3), alu, [0, -STAND_DROP + 0.006, -0.05]).castShadow = true;
-  // Cable from the back, down behind the desk.
-  part(g, tube([[0.08, -0.06, -0.065], [0.1, -0.2, -0.13], [0.13, -STAND_DROP + 0.01, -0.2], [0.16, -STAND_DROP - 0.1, -0.22]], 0.0035, 24, 6), plastic({ color: '#0e0f11', roughness: 0.6 }));
   return mergeByMaterial(g);
 }
 

@@ -9,6 +9,7 @@ const commonPrefix = (list) => list.reduce((a, b) => { let i = 0; while (i < a.l
 export default function TerminalInput() {
   const input = useRef(null);
   const log = useRef(null);
+  const ready = useDesk((s) => s.phase === 'ready');
 
   useEffect(() => {
     desk.termInput = input.current;
@@ -20,7 +21,7 @@ export default function TerminalInput() {
       el.appendChild(p);
       while (el.childNodes.length > 24) el.removeChild(el.firstChild);
     };
-    return () => { desk.announce = null; };
+    return () => { desk.announce = null; desk.termInput = null; };
   }, []);
 
   // Start typing anywhere on the desk and the terminal takes it.
@@ -30,7 +31,13 @@ export default function TerminalInput() {
       if (s.phase !== 'ready' || s.paletteOpen || s.panel || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.length !== 1 || e.key === ' ' && s.focus !== 'monitor') return;
       const el = document.activeElement;
-      if (el === input.current || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) || el?.isContentEditable) return;
+      if (el === input.current || el?.isContentEditable) return;
+      // A focused HUD button (Overview, Sound, Display) doesn't take text, so
+      // letters still reach the terminal; only real text fields and the open
+      // Display menu keep them. Space stays with a focused button or radio.
+      if (el?.closest('textarea, select, .desk-settings-popover')) return;
+      if (el?.tagName === 'INPUT' && !/^(radio|checkbox|button|submit|reset)$/.test(el.type)) return;
+      if (e.key === ' ' && el?.closest('button, a, input, [role="button"]')) return;
       if (s.focus !== 'monitor') desk.activate ? desk.activate('monitor') : desk.focus('monitor');
       input.current?.focus({ preventScroll: true });
     };
@@ -65,9 +72,14 @@ export default function TerminalInput() {
   };
 
   const onKeyDown = (e) => {
+    // Tab completes commands; Shift+Tab always returns to a visible control.
+    if (e.key === 'Tab' && e.shiftKey) {
+      e.preventDefault();
+      desk.root?.querySelector('[data-desk-overview]')?.focus({ preventScroll: true });
+      return;
+    }
     const t = desk.terminal;
     if (!t) return;
-    desk.keyboard?.press(e.code);
     desk.sfx?.key(e.code);
     const { shell, commands } = t;
     if (shell.mode && (e.key === 'Enter' || e.key === 'Escape')) {
@@ -118,6 +130,8 @@ export default function TerminalInput() {
         ref={input}
         className="desk-term-input"
         aria-label="Terminal. Type a command, or a question for JARVIS, then press Enter."
+        aria-describedby="desk-terminal-help"
+        tabIndex={ready ? 0 : -1}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
@@ -127,10 +141,10 @@ export default function TerminalInput() {
         onInput={sync}
         onSelect={sync}
         onKeyDown={onKeyDown}
-        onKeyUp={(e) => desk.keyboard?.release(e.code)}
         onFocus={() => useDesk.setState({ terminalFocused: true })}
         onBlur={() => { useDesk.setState({ terminalFocused: false }); desk.keyboard?.releaseAll(); }}
       />
+      <p id="desk-terminal-help" className="sr-only">Tab completes commands. Shift+Tab returns to the Overview button. Escape returns to the desk overview.</p>
       <div ref={log} className="sr-only" role="log" aria-live="polite" aria-label="Terminal output" />
     </>
   );

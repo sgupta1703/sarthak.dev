@@ -11,16 +11,17 @@ import Lamp from './Lamp';
 import Shelf, { Trophy, FilmReel, ShelfSub } from './Shelf';
 import Corkboard from './Corkboard';
 import Books from './Books';
-import { Headphones, Mouse, Mug, Notebook, Notepad, Rolodex, Stationery, Sticky } from './Props';
+import { DeskClock, Headphones, Mouse, Mug, Notebook, Notepad, Rolodex, Stationery, Sticky } from './Props';
 import Toys from './Toys';
 import Galaxy from './Galaxy';
 import Furniture from './Furniture';
 import Lighting from '../systems/Lighting';
 import Effects from '../systems/Effects';
 import { Hotspot } from '../systems/Hotspots';
+import { MODELS } from './models';
 
 // Start fetching the few downloaded models as soon as this chunk evaluates.
-for (const name of ['duck', 'plant', 'succulent', 'stationery']) useGLTF.preload(`/3d/models/${name}.glb`, false, true);
+for (const url of MODELS) useGLTF.preload(url, false, true);
 
 export default function Scene() {
   return (
@@ -48,6 +49,7 @@ export default function Scene() {
       <Mug />
       <Notepad />
       <Mouse />
+      <Hotspot id="clock"><DeskClock /></Hotspot>
       <Stationery />
       <Toys />
       <Furniture />
@@ -58,10 +60,11 @@ export default function Scene() {
 }
 
 /* The low tier has no shadow maps: a contact shadow under everything on the
-   desk, rendered once, keeps the props from floating. */
+   desk, rendered once, keeps the props from floating. Rendered only once the
+   scene is being drawn; until its shaders link it's hidden and would bake nothing. */
 function BakedShadows() {
-  const low = useDesk((s) => s.quality === 'low');
-  if (!low) return null;
+  const show = useDesk((s) => s.quality === 'low' && s.compiled);
+  if (!show) return null;
   const w = DESK.x1 - DESK.x0;
   const d = DESK.z1 - DESK.z0;
   return (

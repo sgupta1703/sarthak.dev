@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Object3D, ShaderMaterial, Vector3 } from 'three';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, Object3D, ShaderMaterial, Vector3 } from 'three';
 import { COLORS, DESK, SPOTS, QUALITY, LAMP_POSE } from '../config';
-import { cyl, lathe, mergeByMaterial, part, torus, tube } from './geometry';
+import { cyl, lathe, mergeByMaterial, part, torus } from './geometry';
 import { glow, metal, plastic } from '../materials/library';
 import { NOISE } from '../materials/glsl';
 import { fx } from '../fx';
@@ -105,6 +105,9 @@ function motes(count = 70) {
 }
 
 export default function Lamp() {
+  const { camera, gl } = useThree();
+  const quality = useDesk((s) => s.quality);
+  const low = quality === 'low';
   const yawRef = useRef();
   const shoulderRef = useRef();
   const elbowRef = useRef();
@@ -132,7 +135,6 @@ export default function Lamp() {
     });
     const arm = (length) => build((g) => {
       for (const x of [-0.011, 0.011]) part(g, cyl(0.0035, 0.0035, length, 10), steel, [x, length / 2, 0]);
-      part(g, tube([[0, 0.04, 0.012], [0, length * 0.5, 0.02], [0, length - 0.04, 0.012]], 0.0012, 20, 5), joint);
       part(g, cyl(0.009, 0.009, 0.03, 14), joint, [0, 0, 0], [0, 0, Math.PI / 2]);
     });
     const head = build((g) => {
@@ -141,37 +143,94 @@ export default function Lamp() {
       part(g, torus(0.064, 0.0025, 8, 40), joint, [0, -0.103, 0], [Math.PI / 2, 0, 0]);
     });
     head.children.forEach((m) => { m.material.side = DoubleSide; });
-    return { base, lower: arm(LOWER), upper: arm(UPPER), head };
+    // Inside the shade: a socket, a pear-shaped bulb whose end shows at the
+    // opening, and a cream lining that glows while the lamp is on.
+    const socket = new Mesh(cyl(0.0135, 0.0135, 0.024, 20), joint);
+    socket.position.y = -0.018;
+    const bulb = lathe([[0.011, 0], [0.012, -0.012], [0.02, -0.024], [0.028, -0.038], [0.03, -0.05], [0.027, -0.062], [0.018, -0.071], [0.008, -0.076], [0, -0.077]], 32);
+    const liner = new Mesh(lathe([[0.0125, -0.001], [0.0285, -0.035], [0.0585, -0.102]], 40), new MeshStandardMaterial({ color: '#efe6d6', roughness: 0.6, emissive: COLORS.lamp, emissiveIntensity: 0, side: DoubleSide }));
+    return { base, lower: arm(LOWER), upper: arm(UPPER), head, socket, bulb, liner };
   }, []);
 
   useEffect(() => {
     desk.lampTarget = target;
   }, [target]);
 
-  // Drag the shade to aim the light: sideways turns the base, up and down tips the head.
+  // Shadows follow the tier as it commits, so shaders compiled for a new tier
+  // (systems/warm.js) already see the light casting or not.
+  useLayoutEffect(() => {
+    const spot = spotRef.current;
+    const size = (QUALITY[quality] || QUALITY.high).shadowMap;
+    spot.castShadow = size > 0;
+    if (size && spot.shadow.mapSize.x !== size) {
+      spot.shadow.mapSize.set(size, size);
+      spot.shadow.map?.dispose();
+      spot.shadow.map = null;
+    }
+  }, [quality]);
+
+  // Match the grabbed point's projected movement to the pointer. Fixed angle
+  // signs feel inverted as soon as the camera moves to the other side.
   const drag = useRef(null);
+  const suppressClick = useRef(false);
   useEffect(() => {
+    const xAxis = new Vector3(1, 0, 0);
+    const yAxis = new Vector3(0, 1, 0);
+    const project = (pose, point) => {
+      const v = point.clone().applyAxisAngle(xAxis, pose.head);
+      v.y += UPPER;
+      v.applyAxisAngle(xAxis, pose.elbow);
+      v.y += LOWER;
+      v.applyAxisAngle(xAxis, pose.shoulder).applyAxisAngle(yAxis, pose.yaw);
+      v.add(new Vector3(SPOTS.lamp[0], DESK.top + 0.045, SPOTS.lamp[2])).project(camera);
+      const rect = gl.domElement.getBoundingClientRect();
+      return { x: v.x * rect.width / 2, y: -v.y * rect.height / 2 };
+    };
     const move = (e) => {
       const d = drag.current;
-      if (!d) return;
+      if (!d || e.pointerId !== d.pointerId) return;
+      if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) return;
       const pose = { ...(useDesk.getState().lampPose || LAMP_POSE) };
-      pose.yaw = Math.min(1.3, Math.max(0.12, pose.yaw - (e.clientX - d.x) * 0.005));
-      pose.head = Math.min(-1.5, Math.max(-2.75, pose.head + (e.clientY - d.y) * 0.005));
+      const p = project(pose, d.point);
+      const yaw = project({ ...pose, yaw: pose.yaw + 0.01 }, d.point);
+      const head = project({ ...pose, head: pose.head + 0.01 }, d.point);
+      const a = (yaw.x - p.x) / 0.01, b = (head.x - p.x) / 0.01;
+      const c = (yaw.y - p.y) / 0.01, f = (head.y - p.y) / 0.01;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      // Damped least squares stays smooth when the two hinge directions
+      // nearly overlap on screen. Limit large pointer jumps to a small turn.
+      const aa = a * a + c * c + 100, ab = a * b + c * f, bb = b * b + f * f + 100;
+      const u = a * dx + c * dy, v = b * dx + f * dy;
+      const determinant = aa * bb - ab * ab;
+      const turn = (n) => Math.max(-0.12, Math.min(0.12, n));
+      pose.yaw = Math.min(1.3, Math.max(0.12, pose.yaw + turn((bb * u - ab * v) / determinant)));
+      pose.head = Math.min(-1.5, Math.max(-2.75, pose.head + turn((aa * v - ab * u) / determinant)));
       d.x = e.clientX;
       d.y = e.clientY;
       d.moved = true;
       useDesk.setState({ lampPose: pose });
     };
-    const up = () => {
-      if (!drag.current) return;
+    const up = (e) => {
+      if (!drag.current || e?.pointerId !== undefined && e.pointerId !== drag.current.pointerId) return;
+      suppressClick.current = drag.current.moved;
+      const { capture, pointerId } = drag.current;
       drag.current = null;
+      if (capture?.hasPointerCapture(pointerId)) capture.releasePointerCapture(pointerId);
       document.body.style.cursor = '';
       if (useDesk.getState().focus === 'overview' && desk.controls) desk.controls.enabled = true;
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-  }, []);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('blur', up);
+    return () => {
+      up();
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('blur', up);
+    };
+  }, [camera, gl]);
   const headEvents = {
     onPointerOver: () => {
       if (desk.controls) desk.controls.enabled = false;
@@ -180,8 +239,17 @@ export default function Lamp() {
     onPointerOut: () => { if (!drag.current && useDesk.getState().focus === 'overview' && desk.controls) desk.controls.enabled = true; },
     onPointerDown: (e) => {
       if (useDesk.getState().phase !== 'ready') return;
-      drag.current = { x: e.clientX, y: e.clientY, moved: false };
+      e.stopPropagation();
+      if (desk.controls) desk.controls.enabled = false;
+      suppressClick.current = false;
+      e.target.setPointerCapture(e.pointerId);
+      drag.current = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, pointerId: e.pointerId, capture: e.target, point: headRef.current.worldToLocal(e.point.clone()), moved: false };
       document.body.style.cursor = 'grabbing';
+    },
+    onClick: (e) => {
+      e.stopPropagation();
+      if (!suppressClick.current && useDesk.getState().phase === 'ready') desk.activate?.('lamp');
+      suppressClick.current = false;
     },
   };
 
@@ -196,17 +264,12 @@ export default function Lamp() {
     const level = (on ? 1 : 0) * fx.light;
     const tier = QUALITY[s.quality] || QUALITY.high;
     if (spotRef.current) {
-      spotRef.current.intensity = 4.2 * level;
-      spotRef.current.castShadow = tier.shadowMap > 0;
-      if (tier.shadowMap && spotRef.current.shadow.mapSize.x !== tier.shadowMap) {
-        spotRef.current.shadow.mapSize.set(tier.shadowMap, tier.shadowMap);
-        spotRef.current.shadow.map?.dispose();
-        spotRef.current.shadow.map = null;
-      }
+      spotRef.current.intensity = 3.4 * level;
       if (!shadows.current) shadows.current = createShadowCache(spotRef.current);
       shadows.current(state.scene);
     }
     bulbRef.current.material = level > 0.05 ? bulbOn : bulbOff;
+    parts.liner.material.emissiveIntensity = 0.55 * level;
     // Fake one bounce: warm fill rising from wherever the beam meets the desk.
     if (bounceRef.current && spotRef.current) {
       spotRef.current.getWorldPosition(tmp.a);
@@ -215,7 +278,7 @@ export default function Lamp() {
       const t = tmp.b.y < -0.05 ? (DESK.top - tmp.a.y) / tmp.b.y : 0.4;
       bounceRef.current.position.copy(tmp.a).addScaledVector(tmp.b, Math.min(t, 1.2));
       bounceRef.current.position.y += 0.14;
-      bounceRef.current.intensity = 0.55 * level;
+      bounceRef.current.intensity = 0.45 * level;
     }
     cone.uniforms.uIntensity.value = 0.18 * level;
     cone.uniforms.uTime.value = state.clock.elapsedTime;
@@ -227,7 +290,7 @@ export default function Lamp() {
 
   return (
     <>
-    <pointLight ref={bounceRef} color="#ffbe85" distance={2.4} decay={2} intensity={0} />
+    {!low && <pointLight ref={bounceRef} color="#ffbe85" distance={2.4} decay={2} intensity={0} />}
     <group position={[SPOTS.lamp[0], DESK.top, SPOTS.lamp[2]]} name="lamp">
       <primitive object={parts.base} />
       <group ref={yawRef} position={[0, 0.045, 0]}>
@@ -237,9 +300,9 @@ export default function Lamp() {
             <primitive object={parts.upper} />
             <group ref={headRef} position={[0, UPPER, 0]}>
               <primitive object={parts.head} {...headEvents} />
-              <mesh ref={bulbRef} position={[0, -0.05, 0]} material={bulbOn}>
-                <sphereGeometry args={[0.022, 20, 14]} />
-              </mesh>
+              <primitive object={parts.socket} />
+              <primitive object={parts.liner} />
+              <mesh ref={bulbRef} geometry={parts.bulb} position={[0, -0.028, 0]} material={bulbOn} />
               <spotLight
                 ref={spotRef}
                 position={[0, -0.05, 0]}
