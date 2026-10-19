@@ -10,6 +10,7 @@ import DevBoard from './DevBoard';
 import Lamp from './Lamp';
 import Shelf, { Trophy, FilmReel, ShelfSub } from './Shelf';
 import Corkboard from './Corkboard';
+import Poster from './Poster';
 import Books from './Books';
 import { DeskClock, Headphones, Mouse, Mug, Notebook, Notepad, Rolodex, Stationery, Sticky } from './Props';
 import Toys from './Toys';
@@ -41,6 +42,7 @@ export default function Scene() {
       <Hotspot id="trophy"><Trophy /></Hotspot>
       <Hotspot id="filmreel"><FilmReel /></Hotspot>
       <Hotspot id="corkboard"><Corkboard /></Hotspot>
+      <Hotspot id="poster"><Poster /></Hotspot>
       <Hotspot id="books"><Books /></Hotspot>
       <Hotspot id="notebook"><Notebook /></Hotspot>
       <Hotspot id="sticky" anchorOffset={[0, 0.01, 0]}><Sticky /></Hotspot>

@@ -31,6 +31,7 @@ export const SPOTS = {
   trophy: [-0.33, 1.62, -0.35],
   filmreel: [-0.17, 1.62, -0.35],
   corkboard: [0.58, 1.36, ROOM.back],
+  poster: [1.166, 1.36, ROOM.back],    // right of the corkboard, same height
   clock: [-1.07, 1.86, ROOM.back],
   bin: [-0.98, 0, 0.3],
   plant: [-1.075, 0, -0.08],
@@ -54,6 +55,7 @@ export const POSES = {
   devboard: { target: [SPOTS.devboard[0] + 0.02, 0.8, SPOTS.devboard[2] + 0.04], dir: [0.35, 0.55, 0.76], radius: 0.15 },
   shelf: { target: [-0.38, 1.72, -0.35], dir: [0.22, -0.05, 0.97], radius: 0.38 },
   corkboard: { target: [0.58, 1.36, -0.45], dir: [0, 0, 1], radius: 0.38 },
+  poster: { target: [1.166, 1.36, -0.44], dir: [-0.12, 0.02, 1], radius: 0.29 },
   books: { target: [SPOTS.books[0], 0.83, SPOTS.books[2]], dir: [0.25, 0.42, 0.87], radius: 0.17 },
   notebook: { target: [0.57, 0.76, 0.22], dir: [0.05, 0.92, 0.38], radius: 0.14 },
   rolodex: { target: [SPOTS.rolodex[0], 0.81, SPOTS.rolodex[2]], dir: [0.35, 0.42, 0.84], radius: 0.12 },
@@ -66,7 +68,7 @@ export const POSES = {
   window: { target: [-1.3, 1.5, 0.3], dir: [0.98, -0.04, 0.2], radius: 0.62 },
 };
 
-export const POSE_ORDER = ['monitor', 'clock', 'keyboard', 'phone', 'notebook', 'rolodex', 'laptop', 'books', 'headphones', 'corkboard', 'shelf', 'trophy', 'filmreel', 'sticky', 'lamp', 'devboard', 'window'];
+export const POSE_ORDER = ['monitor', 'clock', 'keyboard', 'phone', 'notebook', 'rolodex', 'laptop', 'books', 'headphones', 'corkboard', 'poster', 'shelf', 'trophy', 'filmreel', 'sticky', 'lamp', 'devboard', 'window'];
 
 /* Lamp joints (radians): base yaw, then each arm's lean from vertical toward
    the desk. The head's angle folds it back so the bulb points down and forward. */

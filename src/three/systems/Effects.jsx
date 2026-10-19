@@ -14,7 +14,7 @@ const DETAIL_FOCUS = new Set(['devboard', 'shelf', 'headphones', 'lamp', 'trophy
 export default function Effects() {
   const postOn = useDesk((s) => s.postOn);
   const quality = useDesk((s) => s.quality);
-  const reading = useDesk((s) => ['monitor', 'clock', 'laptop', 'phone', 'books', 'corkboard', 'notebook', 'sticky', 'window'].includes(s.focus));
+  const reading = useDesk((s) => ['monitor', 'clock', 'laptop', 'phone', 'books', 'corkboard', 'poster', 'notebook', 'sticky', 'window'].includes(s.focus));
   const depthOn = useDesk((s) => s.phase === 'ready' && DETAIL_FOCUS.has(s.focus) && !s.transit && !s.reducedMotion && !s.card);
   const tier = QUALITY[quality] || QUALITY.high;
   const bloom = useRef();

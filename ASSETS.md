@@ -37,11 +37,13 @@ phone, radio dev board and compute module, articulated lamp with volumetric
 cone and dust, shelf, SubjuGator miniature, trophy, film reel, corkboard and
 index cards, book stack, notebook, legal pad, sticky note, Rolodex, headphones
 and hook, mug and steam, cans (invented, unbranded labels), mouse, bin and
-paper, PC tower, wall clock and digital desk clock. Materials (wood, planks,
-plaster, brushed metal, plastic, fabric, cork, paper) are procedural shaders.
+paper, PC tower, wall clock, digital desk clock and the poster's frame.
+Materials (wood, planks, plaster, brushed metal, plastic, fabric, cork, paper)
+are procedural shaders.
 
-No logos or trademarks are used as textures. Names that appear on screen
-(Lingua, project names) come from the portfolio content.
+Apart from the F1 poster (below), no logos or trademarks are used as textures.
+Names that appear on screen (Lingua, project names) come from the portfolio
+content.
 
 ## Stand-ins you could replace
 
@@ -60,13 +62,22 @@ by [Stephen Crane](https://unsplash.com/@cranesp), used under the
 [Unsplash License](https://unsplash.com/license) (free to use; credit not
 required, given anyway). Downtown seen across the bay from Coronado's
 Centennial Park. The emblem panel near the top of the tallest tower is painted
-out (no logos on the desk), and the photo is darkened slightly and sharpened
+out, and the photo is darkened slightly and sharpened
 after scaling. The window shader projects each view ray onto the photo's image
 plane and sways the bay's reflections; the photo loads after the desk opens,
 so it never delays entry. `city-san-diego-2k.webp` (2048x1366, 440KB) is the
 same image scaled down (Lanczos, WebP q88). It's the one every visit loads
 first; the 4096px photo replaces it only on the High tier on a desktop, once
 the window is hovered or in focus.
+
+## The poster
+
+`public/3d/poster-verstappen.webp` (535x800, 83KB) is a black-and-white photo
+of Max Verstappen standing on his Red Bull car, from an
+[eBay poster listing](https://i.ebayimg.com/images/g/ZD8AAeSwtnlosh1W/s-l1200.webp).
+The photographer isn't named there. It's re-encoded as WebP (q90, metadata
+stripped) at its original size. The car's sponsor logos are part of the
+photo. Like the city photo, it loads after the desk opens.
 
 ## Fonts
 

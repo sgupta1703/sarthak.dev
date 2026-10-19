@@ -4,7 +4,7 @@
    opens; titles and copy always come from portfolio.js.
 
    opens.kind: experience | projects | education | awards | resume | contact
-               | terminal | sound | lamp | window | keyboard | clock */
+               | terminal | sound | lamp | window | keyboard | clock | poster */
 import { EXPERIENCE, PROJECTS } from './portfolio.js';
 
 export const DESK_OBJECTS = [
@@ -19,6 +19,7 @@ export const DESK_OBJECTS = [
   { id: 'rolodex', name: 'Rolodex', opens: { kind: 'experience', id: 'fci' }, aliases: ['fci', 'directory', 'langchain', 'nonprofit'] },
   { id: 'trophy', name: 'Trophy', opens: { kind: 'awards' }, aliases: ['awards', 'award', 'recognition', 'prize'] },
   { id: 'corkboard', name: 'Corkboard', opens: { kind: 'projects' }, aliases: ['projects', 'cards', 'board'] },
+  { id: 'poster', name: 'F1 poster', opens: { kind: 'poster' }, aliases: ['f1', 'formula 1', 'formula one', 'verstappen', 'max verstappen', 'red bull'] },
   { id: 'books', name: 'Books', opens: { kind: 'education' }, aliases: ['education', 'coursework', 'courses', 'certifications', 'certs', 'school', 'uf', 'minor'] },
   { id: 'notebook', name: 'Notebook', opens: { kind: 'resume' }, aliases: ['resume', 'résumé', 'cv', 'pdf'] },
   { id: 'sticky', name: 'Sticky note', opens: { kind: 'contact' }, aliases: ['contact', 'email', 'socials', 'linkedin', 'github', 'note'] },

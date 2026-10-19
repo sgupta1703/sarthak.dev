@@ -27,7 +27,13 @@ export function HoverLabel() {
       const p = project(hotspots.get(hovered)?.anchor);
       const el = ref.current;
       if (el) {
-        if (p) { el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`; el.style.opacity = '1'; }
+        if (p) {
+          // Kept on screen: the poster's label would hang off the right edge.
+          const half = el.offsetWidth / 2 + 8;
+          const x = Math.min(Math.max(p.x, half), Math.max(half, desk.root.clientWidth - half));
+          el.style.transform = `translate(${x}px, ${p.y}px) translate(-50%, -100%)`;
+          el.style.opacity = '1';
+        }
         else el.style.opacity = '0';
       }
       raf = requestAnimationFrame(loop);
@@ -46,7 +52,7 @@ export function HoverLabel() {
 
 /* The objects as real buttons, in a sensible order: Tab walks through them,
    Enter picks one. Visually hidden; the hover label shows the selection. */
-const ORDER = ['monitor', 'clock', 'keyboard', 'phone', 'laptop', 'notebook', 'rolodex', 'headphones', 'books', 'corkboard', 'sticky', 'shelf', 'trophy', 'filmreel', 'lamp', 'devboard', 'window'];
+const ORDER = ['monitor', 'clock', 'keyboard', 'phone', 'laptop', 'notebook', 'rolodex', 'headphones', 'books', 'corkboard', 'poster', 'sticky', 'shelf', 'trophy', 'filmreel', 'lamp', 'devboard', 'window'];
 export function HotspotNav() {
   const ready = useDesk((s) => s.phase === 'ready');
   if (!ready) return null;
