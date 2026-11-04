@@ -7,6 +7,8 @@ what the repo audit found, the decisions taken, and how the work is laid out.
 
 ## Audit findings
 
+> **Nov 2026:** the 2D page was rebuilt as plain text (README, "The page"). The Styling, Animation, Backdrop, three.js and Fonts rows below describe the old page: there is no particle cloud or Lenis any more, the desk's galaxy lives in `src/three/scene/galaxyShape.js`, the page's tokens come from `src/site/style.js`, the fonts are Libre Caslon Text and Geist Mono, and View in 3D is a plain button in the footer (and in the nav, where the page has one).
+
 | Area | Finding | Consequence |
 |---|---|---|
 | Framework | Vite 7 + React 19, plain JS/JSX, ESLint flat config | All 3D code is JS/JSX; spec file names map `.ts(x)` → `.js(x)` |
@@ -39,7 +41,7 @@ what the repo audit found, the decisions taken, and how the work is laid out.
 ```
 src/content/portfolio.js   content: one source of truth (2D, desk, terminal, JARVIS, API)
 src/content/desk.js        desk objects ↔ content; allowlists for `open` and the guide's tools
-src/site/stage.js          pause/capture handles the desk uses on the particle cloud
+src/site/stage.js          pause/capture handles the desk uses (only `paused` is set now; the page has no canvas to capture)
 
 src/three/                 main bundle: launch.js, View3DButton.jsx, View3DHost.jsx, view3d.css
   snapshot.js              lazy: viewport capture for the morph

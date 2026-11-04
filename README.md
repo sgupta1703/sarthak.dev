@@ -13,12 +13,49 @@ npm run lint
 Deployed on Vercel with zero config: `dist/` is the static site and
 `api/guide.js` becomes a serverless function.
 
+## The page
+
+Text only, in the manner of mutex.nyc: Libre Caslon Text on a cream ground, a
+short home page of one-line facts, then work, projects and more pages on the
+hash, with a fade-out and rise-in between pages and underlines that thicken
+on hover. Everything it says comes from
+[`src/content/portfolio.js`](src/content/portfolio.js); the layout is
+`src/site/Site.jsx` and the styles `src/site/site.css`, and both read a
+settings object (fonts, sizes, spacing, where dates sit, how much detail,
+colors) from [`src/site/style.js`](src/site/style.js). `applyStyle()` writes
+those settings onto `<html>` as CSS variables and data attributes; the desk's
+UI reads `--bg`, `--accent`, `--font-mono` and friends from there, and its
+snapshot looks for `header.nav` and `main.site-main`.
+
+### Style Lab
+
+`/#lab` renders the real page at full width with a control panel on the
+right, in five tabs: Presets (six looks, fourteen approximations of
+well-known minimal personal sites taken from their CSS, and your saved ones,
+all as live thumbnails of the page), Fonts (every face rendered in itself), Layout
+(name, headings, entry titles, dates, spacing, top of page), Content (intro
+length, entry detail, bullets, sections, and the pages and motion switches)
+and Colors (palettes, pickers, link style). With "Split into pages" on, the
+site becomes a short home page (its lines are `HOME` in
+`src/content/portfolio.js`) plus `#work`, `#projects` and `#more`; with
+"Page transitions and link hover" on, pages fade out and rise in and links
+animate on hover, with mutex.nyc's timings (fade 200ms, rise 50px over 500ms
+after 250ms; underline 1px at 40% to 2px at full over 300ms). Both honor
+`prefers-reduced-motion`. Click anything on the page to jump to its controls. Pin the current
+look to compare it side by side with whatever you change next; Undo and Redo
+(Ctrl+Z, Ctrl+Shift+Z) step through changes; Desktop/Phone switches the
+preview width. The code at the bottom of the panel (`SG1:…`) describes the
+whole combination and loads back through "Load a code". To make one the live
+look, paste it into `DEFAULT_CODE` in `src/site/style.js` and list the fonts
+it names in `index.html` (the lab loads fonts on demand; the live page should
+not wait for JavaScript to ask for them). The lab is a lazy chunk; the page
+never downloads it.
+
 ## View in 3D
 
-The **View in 3D** button (nav and hero, or "View in 3D" in the Ctrl+K
-palette) morphs the page into a monitor on a desk at 2am. Every object opens
-part of the portfolio, the monitor is a working terminal, and JARVIS answers
-questions typed into it.
+The **View in 3D** button (in the nav and the footer) morphs the page into a
+monitor on a desk at 2am. Every object opens part of the portfolio, the
+monitor is a working terminal, and JARVIS answers questions typed into it.
 
 - Links: `/?view=3d` opens the desk directly; `/?view=3d&focus=phone` opens
   it looking at an object (any id from `src/content/desk.js`). The browser's
@@ -27,8 +64,8 @@ questions typed into it.
   the room. **Display** opens the quality controls. In the terminal, Shift+Tab
   moves focus to Overview; Tab still completes commands.
 - The desk's code, models and GPU check are fetched on intent (hovering,
-  focusing or touching the button) and live in `src/three/`. The 2D hero's
-  particle animation shares the renderer, but loads no desk code. The physics
+  focusing or touching the button) and live in `src/three/`. Until then the
+  page is React, the content and one stylesheet. The physics
   engine is prefetched on toy hover or after the ready desk has been idle;
   Data Saver skips prefetching. Physics starts on a grab or a notepad tear.
 - Without WebGL2 the button doesn't appear.
@@ -80,7 +117,7 @@ Test scripts (Playwright, against `npm run dev` on port 5199:
 | Script | Checks |
 | --- | --- |
 | `node scripts/shoot.mjs --mode 3d --poses overview,monitor,…` | screenshots of each pose at 1440x900 and 390x844, console errors |
-| `node scripts/bundle-check.mjs` | after `npm run build`: the 2D page loads no desk code before intent |
+| `node scripts/bundle-check.mjs` | after `npm run build`: the page loads no desk code before intent |
 | `node scripts/physics-test.mjs` | grabbing and throwing, paper, easter eggs |
 | `node scripts/sound-test.mjs` | audio unlock, levels of every effect, on/off |
 | `node scripts/guide-test.mjs` | the JARVIS handler against a fake Gemini (no server needed) |
@@ -97,7 +134,7 @@ Test scripts (Playwright, against `npm run dev` on port 5199:
 
 Append an entry to `PROJECTS` in
 [`src/content/portfolio.js`](src/content/portfolio.js), the single source of
-truth for both the 2D site and the desk:
+truth for both the page and the desk:
 
 ```js
 {
@@ -112,7 +149,7 @@ truth for both the 2D site and the desk:
 }
 ```
 
-That's all. It appears as a 2D card, as a card on the desk's corkboard,
+That's all. It appears on the page, as a card on the desk's corkboard,
 as `~/projects/my-project.md` in the terminal, under `open my-project`, and
 in JARVIS's answers, online and offline. The corkboard has room for eight
 cards and pins the first eight projects in the list; any beyond that are

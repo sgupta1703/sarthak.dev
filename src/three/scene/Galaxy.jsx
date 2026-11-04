@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMaterial } from 'three';
-import { galaxyShape } from '../../site/morph/shapes';
+import { galaxyShape } from './galaxyShape';
 import { ROOM, WINDOW } from '../config';
 import { accentColor } from '../theme';
 import { useDesk } from '../store';

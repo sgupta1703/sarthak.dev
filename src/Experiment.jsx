@@ -110,7 +110,6 @@ export default function Experiment() {
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
 
   useEffect(() => {
-    window.__lenis?.scrollTo?.(0, { immediate: true });
     window.scrollTo(0, 0);
   }, []);
 

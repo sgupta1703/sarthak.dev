@@ -1,0 +1,112 @@
+/* The Style Lab's chrome: neutral grays and the system font, so nothing here
+   colors the judgement of the page. The page paints itself from its settings. */
+.lab {
+  --lab-bg: #ececea; --lab-panel: #ffffff; --lab-fg: #1c1c1a; --lab-mu: #6c6c67; --lab-line: #d9d9d4; --lab-ac: #2d55c7; --lab-ac-fg: #ffffff; --lab-hot: #fff5c2;
+  --lab-font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --lab-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lab-top: 48px; --lab-w: 380px;
+  min-height: 100vh; background: var(--lab-bg); color: var(--lab-fg); font: 13px/1.45 var(--lab-font); letter-spacing: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .lab { --lab-bg: #121212; --lab-panel: #1d1d1d; --lab-fg: #ebebe8; --lab-mu: #9b9b95; --lab-line: #313131; --lab-ac: #8fb0ff; --lab-ac-fg: #0f1a33; --lab-hot: #3a3416; }
+}
+.lab button, .lab input, .lab select { font: inherit; color: inherit; letter-spacing: 0; }
+.lab a { color: inherit; text-decoration: none; }
+.lab :focus-visible { outline: 2px solid var(--lab-ac); outline-offset: 2px; }
+
+/* ── Top bar ── */
+.lab-top {
+  position: sticky; top: 0; z-index: 6; height: var(--lab-top);
+  display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  background: var(--lab-panel); border-bottom: 1px solid var(--lab-line); overflow-x: auto;
+}
+.lab-brand { font-weight: 600; white-space: nowrap; }
+.lab-group { display: inline-flex; gap: 6px; }
+.lab-btn { background: var(--lab-panel); border: 1px solid var(--lab-line); border-radius: 6px; padding: 5px 10px; white-space: nowrap; cursor: pointer; }
+.lab-btn:disabled { opacity: 0.45; cursor: default; }
+.lab-btn.primary { background: var(--lab-ac); color: var(--lab-ac-fg); border-color: var(--lab-ac); }
+.lab-link { color: var(--lab-ac); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; }
+.lab-seg { display: inline-flex; border: 1px solid var(--lab-line); border-radius: 6px; overflow: hidden; flex: none; }
+.lab-seg button { background: var(--lab-panel); border: 0; padding: 5px 10px; color: var(--lab-mu); cursor: pointer; white-space: nowrap; }
+.lab-seg button.on { background: var(--lab-fg); color: var(--lab-bg); }
+.lab-status { color: var(--lab-mu); font-size: 12px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lab-exit { color: var(--lab-mu); text-decoration: underline; text-underline-offset: 0.15em; white-space: nowrap; }
+
+/* ── Stage: the page at real width, beside the panel ── */
+.lab-stage { padding: 20px 16px 48px; min-width: 0; }
+.lab-stage.with-panel { padding-right: calc(var(--lab-w) + 16px); }
+.lab-stage.split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lab-pane { min-width: 0; }
+.lab-pane-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lab-mu); margin: 0 0 6px 2px; }
+.lab-frame { margin: 0 auto; max-width: 100%; border: 1px solid var(--lab-line); }
+.lab-frame .site { min-height: 60vh; }
+.lab-stage[data-pw='phone'] .lab-frame { width: 390px; border-radius: 18px; overflow: hidden; }
+
+/* ── Panel ── */
+.lab-panel {
+  position: fixed; top: var(--lab-top); right: 0; bottom: 0; width: var(--lab-w); z-index: 5;
+  display: flex; flex-direction: column; background: var(--lab-panel); border-left: 1px solid var(--lab-line);
+}
+.lab-tabs { display: flex; border-bottom: 1px solid var(--lab-line); flex: none; }
+.lab-tabs button { flex: 1 1 0; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 4px; color: var(--lab-mu); cursor: pointer; }
+.lab-tabs button.on { color: var(--lab-fg); border-bottom-color: var(--lab-fg); font-weight: 600; }
+.lab-body { flex: 1 1 auto; overflow-y: auto; padding: 4px 14px 16px; }
+.lab-foot { flex: none; border-top: 1px solid var(--lab-line); padding: 10px 14px 12px; display: grid; gap: 8px; background: var(--lab-panel); }
+.lab-code-row { display: flex; gap: 6px; }
+.lab-code-row input { flex: 1 1 auto; min-width: 0; font-family: var(--lab-mono); font-size: 11px; background: var(--lab-bg); border: 1px solid var(--lab-line); border-radius: 6px; padding: 6px 8px; color: var(--lab-fg); }
+.lab-hint { color: var(--lab-mu); font-size: 12px; line-height: 1.4; margin: 0; }
+
+/* ── Groups and controls ── */
+.grp { padding: 12px 0 14px; border-bottom: 1px solid var(--lab-line); display: grid; gap: 10px; scroll-margin-top: 8px; }
+.grp:last-child { border-bottom: 0; }
+.grp[data-hot] { background: var(--lab-hot); margin: 0 -14px; padding-inline: 14px; }
+.grp h4 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lab-mu); }
+.ctl { display: grid; gap: 4px; }
+.ctl .lbl { display: flex; justify-content: space-between; gap: 8px; color: var(--lab-fg); }
+.ctl output { color: var(--lab-mu); font-variant-numeric: tabular-nums; font-family: var(--lab-mono); font-size: 11.5px; }
+.ctl input[type='range'] { width: 100%; margin: 0; accent-color: var(--lab-fg); }
+.ctl.toggle { grid-template-columns: 1fr auto; align-items: center; }
+.ctl.toggle input { margin: 0; accent-color: var(--lab-fg); width: 16px; height: 16px; }
+.ctl.color .row { display: grid; grid-template-columns: 34px 1fr; gap: 6px; align-items: center; }
+.ctl.color input[type='color'] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--lab-line); border-radius: 6px; background: none; }
+.ctl.color input[type='text'] { font-family: var(--lab-mono); font-size: 11.5px; background: var(--lab-bg); border: 1px solid var(--lab-line); border-radius: 6px; padding: 5px 8px; min-width: 0; width: 100%; color: var(--lab-fg); }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { background: var(--lab-bg); border: 1px solid var(--lab-line); border-radius: 6px; padding: 5px 9px; color: var(--lab-mu); cursor: pointer; }
+.seg button.on { background: var(--lab-fg); color: var(--lab-bg); border-color: var(--lab-fg); }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.sw { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--lab-line); padding: 0; cursor: pointer; }
+
+/* Fonts, each shown in itself */
+.fonts { display: grid; gap: 8px; }
+.font-g { font-size: 11px; color: var(--lab-mu); margin: 6px 0 2px; }
+.font-group { display: grid; gap: 4px; }
+.font-item {
+  display: grid; gap: 1px; text-align: left; width: 100%;
+  background: var(--lab-bg); border: 1px solid var(--lab-line); border-radius: 8px; padding: 8px 10px; cursor: pointer;
+}
+.font-item.on { border-color: var(--lab-fg); box-shadow: inset 0 0 0 1px var(--lab-fg); }
+.font-item .font-sample { font-size: 17px; line-height: 1.25; }
+.font-item .font-sub { font-size: 13px; line-height: 1.35; color: var(--lab-mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-item .font-name { font-family: var(--lab-font); font-size: 11px; color: var(--lab-mu); margin-top: 3px; }
+.font-item.plain { font-family: var(--lab-font); }
+.font-item.plain .font-name { font-size: 13px; color: var(--lab-fg); margin: 0; }
+
+/* Thumbnails: live, scaled renders of the page */
+.thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.thumb { display: grid; gap: 4px; }
+.thumb-view { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--lab-line); border-radius: 6px; background: #fff; cursor: pointer; position: relative; }
+.thumb.on .thumb-view { border-color: var(--lab-fg); box-shadow: 0 0 0 1px var(--lab-fg); }
+.thumb-inner { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.thumb-inner .site { min-height: 0; }
+.thumb-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+.lab-x { background: none; border: 0; color: var(--lab-mu); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 4px; }
+.lab-x:hover { color: var(--lab-fg); }
+
+/* ── Phones: the panel becomes a sheet along the bottom ── */
+@media (max-width: 900px) {
+  .lab { --lab-w: 0px; }
+  .lab-stage.with-panel { padding-right: 16px; padding-bottom: 50vh; }
+  .lab-stage.split { grid-template-columns: 1fr; }
+  .lab-panel { top: auto; left: 0; width: auto; height: 50vh; border-left: 0; border-top: 1px solid var(--lab-line); }
+  .lab-stage[data-pw='phone'] .lab-frame { width: min(390px, 100%); }
+}

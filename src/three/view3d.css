@@ -1,15 +1,5 @@
-/* ─── View in 3D: the button, the boot states, the hidden page ─────────────── */
-.view3d-cube { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
-.view3d-nav .magnetic-inner { gap: 7px; }
-.view3d-nav:hover .view3d-cube { animation: view3d-turn 0.9s var(--ease); }
-.hero-actions .view3d-hero { display: none; }
-.view3d-hero .view3d-cube { width: 16px; height: 16px; }
-@keyframes view3d-turn { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
-@media (max-width: 899px) {
-  .nav .view3d-nav { display: none; }
-  .hero-actions .view3d-hero { display: inline-flex; }
-}
-@media (prefers-reduced-motion: reduce) { .view3d-nav:hover .view3d-cube { animation: none; } }
+/* ─── View in 3D: the boot states and the hidden page. The page styles the button. ─── */
+.view3d-cube { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
 
 /* The snapshot reads every element in its settled state. */
 html.desk-capturing *, html.desk-capturing *::before, html.desk-capturing *::after { transition: none !important; }

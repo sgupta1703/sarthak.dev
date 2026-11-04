@@ -1,10 +1,10 @@
 /* ─── Site content ───────────────────────────────────────────────────────────
-   The one source of truth for everything the site says. The 2D page, the 3D
+   The one source of truth for everything the site says. The page, the 3D
    desk, its terminal and the JARVIS guide (including /api/guide on the
    server) all read this file, so keep it plain data: no JSX, no browser APIs.
    `**text**` marks the emphasis the résumé bolds; it renders as a highlight.
 
-   To add a project, append an entry to PROJECTS. It shows up as a 2D card, a
+   To add a project, append an entry to PROJECTS. It shows up on the page, as a
    corkboard card, ~/projects/<id>.md in the terminal and in JARVIS's answers. */
 
 export const PROFILE = {
@@ -44,6 +44,25 @@ export const ABOUT = {
   lead: `I’m a ${EDUCATION.year} at the ${EDUCATION.school} in the ${EDUCATION.program}, with a minor in ${EDUCATION.minor}.`,
   body: 'I build AI that has to hold up outside a notebook: on-device pipelines on Snapdragon at Qualcomm, LLM agents for wireless research at UF’s EdgeAI Lab, generative video on a supercomputer for the U.S. Air Force, and robotics software at UF’s Machine Intelligence Lab. I also co-founded Lingua, an AI-powered LMS that’s live in Florida schools.',
   offClock: 'When I’m not building, you’ll find me on the tennis or pickleball court.',
+  // Shorter intros the page can use instead of lead + body (see src/site/style.js, `intro`).
+  line: 'Computer science at the University of Florida. Co-founder of Lingua, previously at Qualcomm.',
+  short: `I’m a ${EDUCATION.year} at the ${EDUCATION.school} in the ${EDUCATION.program}. I co-founded Lingua, an AI-powered LMS that’s live in Florida schools.`,
+};
+
+/* The home page when the site is split into pages (src/site/style.js, `pages`):
+   short lines, each an array of segments. `href` links out, `to` opens one
+   of the site's pages (work, projects, more), `i` is italic. null is a gap. */
+export const HOME = {
+  lines: [
+    [{ t: 'Co-Founder & Lead Engineer @ ' }, { t: 'Lingua', href: 'https://linguaclassroom.com' }, { t: '.' }],
+    [{ t: 'AI SWE Intern @ ' }, { t: 'Qualcomm', href: 'https://www.qualcomm.com' }, { t: '.' }],
+    [{ t: 'University of Florida', href: 'https://www.ufl.edu' }, { t: ' ’28 | B.S./M.S. in Computer Science.' }],
+    null,
+    [{ t: 'Researching LLM agents for wireless systems at UF’s EdgeAI Lab.' }],
+    [{ t: 'Previously robotics software for an autonomous submarine.' }],
+    null,
+    [{ t: 'Check out my ' }, { t: 'work', to: 'work' }, { t: ' and ' }, { t: 'projects', to: 'projects' }, { t: '!' }],
+  ],
 };
 
 export const CONTACT = {
@@ -75,7 +94,7 @@ export const EXPERIENCE = [
     role: 'Co-Founder & Lead Engineer',
     period: 'Jan 2026 – Present',
     location: 'Gainesville, FL',
-    headline: 'A classroom for every language.',
+    headline: 'Reinventing the world language classroom workflow.',
     bullets: [
       'Shipped an AI-powered LMS for K-12 world language teachers (**Next.js**, **Node.js**, **PostgreSQL**), live in Florida schools with **400+ users** and **3,000+ submissions**; led **FERPA/COPPA** compliance and cleared a school’s full technology and data-privacy review.',
       'Built **Deo**, a teacher-facing AI agent running a bounded **tool-calling loop** over **20+ tools**, with confirmation before any significant action and all-or-nothing creates, cutting setup from about 25 minutes to **under 90 seconds**.',
@@ -171,7 +190,6 @@ export const PROJECTS = [
   {
     id: 'epoch',
     name: 'Epoch',
-    visual: 'timeline',
     period: '2025 – Present',
     stack: ['React', 'Node.js', 'Express', 'Supabase', 'PostgreSQL', 'Gemini 2.5 Flash'],
     desc: 'Full-stack AI history education platform with role-based middleware, Supabase auth, multi-stage inference grading, and AI-generated learning content.',
@@ -183,7 +201,6 @@ export const PROJECTS = [
   {
     id: 'jarvis',
     name: 'JARVIS',
-    visual: 'voice',
     period: '2025 – Present',
     stack: ['Python', 'Gemini 2.5 Flash', 'Whisper', 'openWakeWord', 'Kokoro ONNX', 'PyQt6', 'Chrome MV3'],
     desc: 'Local, always-on voice assistant: a multi-threaded daemon pipeline, a bounded tool-use orchestrator over 30+ tools, and a two-tier memory system.',
@@ -195,7 +212,6 @@ export const PROJECTS = [
   {
     id: 'dreammaker',
     name: 'DreamMaker',
-    visual: 'frames',
     period: 'Mar – Apr 2026',
     award: '1st Place',
     stack: ['Python', 'OpenClaw', 'LangChain', 'Prompt engineering'],
@@ -208,7 +224,6 @@ export const PROJECTS = [
   {
     id: 'audionomous',
     name: 'Audionomous',
-    visual: 'face',
     period: 'Oct – Nov 2025',
     stack: ['Python', 'OpenCV', 'MediaPipe', 'PyCAW', 'Arduino'],
     desc: 'Real-time vision-to-audio system that adjusts headphone volume from facial motion cues at 30 FPS, with ~95% detection stability under 200 ms latency.',
@@ -220,7 +235,6 @@ export const PROJECTS = [
   {
     id: 'playcast',
     name: 'PlayCast',
-    visual: 'reel',
     period: 'Sep – Dec 2025',
     stack: ['React Native', 'Node.js', 'FFmpeg', 'Gemini API', 'Firebase'],
     desc: 'Cross-platform app delivering TikTok-style highlight reels from live sports, using SportsRadar timestamps and Gemini to score clips automatically.',
@@ -232,7 +246,6 @@ export const PROJECTS = [
   {
     id: 'faro',
     name: 'Faro',
-    visual: 'route',
     period: 'Jan 2026',
     stack: ['React', 'Node.js', 'Express', 'Cohere', 'Yelp API', 'Leaflet', 'OSRM'],
     desc: 'Itinerary engine that turns a natural-language mood into a structured, map-rendered local plan with live routing and resilient multi-API orchestration.',
@@ -244,7 +257,6 @@ export const PROJECTS = [
   {
     id: 'one',
     name: 'One',
-    visual: 'checks',
     period: 'Feb 2026',
     stack: ['React Native', 'Expo', 'TypeScript', 'Node.js', 'Cohere'],
     desc: 'Self-development app with category-based daily tasks and a conversational AI coach, backed by a Cohere-powered Node/Express API.',

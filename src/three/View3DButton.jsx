@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Magnetic, RollText } from '../site/components/Motion';
 import { open3D, prefetch3D, supportsWebGL2 } from './launch';
 
 function Cube() {
@@ -11,21 +10,23 @@ function Cube() {
   );
 }
 
-/* Hover, focus or touch start the download; the click opens the desk. */
-export default function View3DButton({ variant = 'nav' }) {
+/* A plain button: hover, focus or touch start the download, the click opens
+   the desk. Renders nothing without WebGL2. */
+export default function View3DButton({ className = 'view3d', children = 'View in 3D' }) {
   const [supported] = useState(supportsWebGL2);
   if (!supported) return null;
-  const intent = { onPointerEnter: prefetch3D, onFocus: prefetch3D, onTouchStart: prefetch3D };
-  if (variant === 'hero') {
-    return (
-      <Magnetic className="btn btn-ghost border-sweep view3d-hero" data-view3d="" {...intent} onClick={() => open3D()}>
-        <Cube /><RollText>View in 3D</RollText>
-      </Magnetic>
-    );
-  }
   return (
-    <Magnetic className="nav-cta view3d-nav" data-view3d="" {...intent} onClick={() => open3D()} aria-label="View in 3D" title="View in 3D">
-      <Cube /><span aria-hidden="true"><RollText>3D</RollText></span>
-    </Magnetic>
+    <button
+      type="button"
+      className={className}
+      data-view3d=""
+      onPointerEnter={prefetch3D}
+      onFocus={prefetch3D}
+      onTouchStart={prefetch3D}
+      onClick={() => open3D()}
+    >
+      <Cube />
+      <span>{children}</span>
+    </button>
   );
 }

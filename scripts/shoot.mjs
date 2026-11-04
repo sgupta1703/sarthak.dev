@@ -124,7 +124,7 @@ for (const [width, height] of sizes) {
     console.log(`[${tag}] before vs covered`, JSON.stringify(await diff(before, covered)));
     console.log(`[${tag}] before vs after-exit`, JSON.stringify(await diff(before, after)));
   } else if (mode === '2d') {
-    const stops = (args.stops || 'top,about,qualcomm,projects,contact').split(',');
+    const stops = (args.stops || 'top').split(',');
     for (const id of stops) {
       await page.evaluate((target) => {
         const el = target === 'top' ? document.body : document.getElementById(target);
