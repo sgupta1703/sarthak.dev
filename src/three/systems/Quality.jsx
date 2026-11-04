@@ -32,6 +32,7 @@ export default function Quality() {
   const setDpr = useThree((s) => s.setDpr);
   const setFrameloop = useThree((s) => s.setFrameloop);
   const clock = useThree((s) => s.clock);
+  const get = useThree((s) => s.get);
   const quality = useDesk((s) => s.quality);
   const mode = useDesk((s) => s.qualityMode);
   const ready = useDesk((s) => s.phase === 'ready');
@@ -86,7 +87,12 @@ export default function Quality() {
       if (s.quality === prev.quality || !s.compiled) return;
       const id = ++hold;
       desk.holding = true;
+      useDesk.setState({ switching: s.quality });
       setFrameloop('never');
+      // 'never' doesn't cancel frames r3f has already queued (up to two). One
+      // drawn after the new tier commits would link every new program in
+      // turn, blocking the page for seconds before the warm-up even starts.
+      get().internal.frames = 0;
       (async () => {
         const alive = () => id === hold;
         try {
@@ -104,6 +110,7 @@ export default function Quality() {
           // A superseding tier change owns the hold until its own warm-up ends.
           if (alive()) {
             desk.holding = false;
+            useDesk.setState({ switching: null });
             const { phase } = useDesk.getState();
             if (phase !== 'parked' && phase !== 'hidden' && !document.hidden) {
               clock.getDelta();
@@ -116,9 +123,10 @@ export default function Quality() {
     return () => {
       hold++;
       desk.holding = false;
+      useDesk.setState({ switching: null });
       unsubscribe();
     };
-  }, [gl, scene, camera, clock, setFrameloop]);
+  }, [gl, scene, camera, clock, get, setFrameloop]);
 
   // Nothing to draw while the tab is hidden; the first frame back shouldn't
   // see the whole time away as one huge step.

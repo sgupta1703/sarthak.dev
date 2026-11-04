@@ -16,9 +16,19 @@ function DisplaySettings() {
   const quality = useDesk((s) => s.quality);
   const renderDpr = useDesk((s) => s.renderDpr);
   const setQualityMode = useDesk((s) => s.setQualityMode);
+  const switching = useDesk((s) => s.switching);
   const tierName = TIER_NAMES[quality] || quality;
   const root = useRef(null);
   const toggle = useRef(null);
+
+  // High and Medium share shaders and swap in a frame; only a wait the eye
+  // notices (to or from Low, the first time) gets a message.
+  const [slow, setSlow] = useState(null);
+  useEffect(() => {
+    if (!switching) return undefined;
+    const timer = setTimeout(() => setSlow(switching), 250);
+    return () => { clearTimeout(timer); setSlow(null); };
+  }, [switching]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -70,8 +80,10 @@ function DisplaySettings() {
           </fieldset>
           {/* Says what changed, so every choice has visible feedback. */}
           <p id="desk-quality-hint" aria-live="polite">
-            {mode === 'auto' ? `Auto picked ${tierName} for this device and steps down if frames drop. ` : ''}
-            {TIER_INFO[quality]} Rendering at {renderDpr ?? 1}×.
+            {slow ? `Switching to ${TIER_NAMES[slow]}: preparing its shaders. The first switch to or from Low takes a few seconds.` : <>
+              {mode === 'auto' ? `Auto picked ${tierName} for this device and steps down if frames drop. ` : ''}
+              {TIER_INFO[quality]} Rendering at {renderDpr ?? 1}×.
+            </>}
           </p>
         </div>
       )}

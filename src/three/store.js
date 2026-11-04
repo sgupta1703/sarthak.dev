@@ -35,6 +35,7 @@ export const useDesk = create((set, get) => ({
   portrait: false,
   postOn: false,          // effects run once the screen has switched to the terminal
   compiled: false,        // the scene's shaders are linked and it's being drawn (systems/warm.js)
+  switching: null,        // the tier whose shaders are linking while the last frame holds (systems/Quality.jsx)
   lamp: true,
   lights: true,           // `lights off` from the terminal
   party: false,           // Konami code
