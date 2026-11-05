@@ -39,5 +39,5 @@ dist-ssr
 shots/
 update.md
 
-# The secret notes during `npm run dev` (ciphertext only, but still local)
-.notes-dev.json
+# Local session records during `npm run dev`
+.sync-dev.json

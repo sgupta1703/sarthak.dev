@@ -1,17 +1,17 @@
-import { decrypt, derive, encrypt, importKey } from './vaultCrypto';
+import { decrypt, derive, encrypt, importKey } from './codec';
 import { desk } from '../store';
 
-/* The secret notes. Typing the secret word into the terminal (and nothing
-   else on the line) opens them; the word never goes to JARVIS and never
-   leaves the browser. Everything is encrypted here before it is sent, and
-   decrypted here after it arrives; the key lives in this module's memory
-   for the session and nowhere else. `lock`, Esc, `exit`, a desk reset or
-   leaving the page forgets it. See server/notes.js for the other half. */
+/* Session records for the terminal. A phrase typed on its own line opens
+   them; it is never passed to JARVIS and never leaves the browser. Records
+   are encrypted here before they are sent and decrypted here after they
+   arrive; the key lives in this module for the session and nowhere else.
+   `close`, Esc, `exit`, a desk reset or leaving the page forgets it. The
+   server half is server/sync.js. */
 
 let available = null;   // null: not asked yet · false: no server or not configured · true
-let session = null;     // { key, token, name, shown: [entries] }
+let session = null;     // { key, token, name, shown: [records] }
 
-const api = (payload) => fetch('/api/notes', {
+const api = (payload) => fetch('/api/sync', {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(payload),
@@ -29,56 +29,56 @@ async function configured() {
 }
 
 /* Only a single word is ever tried, so questions for JARVIS cost nothing. */
-export const looksLikeWord = (raw) => raw.length >= 4 && raw.length <= 48 && !/\s/.test(raw) && !/[?!.]$/.test(raw);
+export const looksLikePhrase = (raw) => raw.length >= 4 && raw.length <= 48 && !/\s/.test(raw) && !/[?!.]$/.test(raw);
 
-/* Tries the line as the secret word. Resolves true when the notes opened;
-   false means the line is a question after all. */
-export async function attemptVault(raw, shell) {
-  if (session || !looksLikeWord(raw) || !(await configured())) return false;
+/* Tries the line as the phrase. Resolves true when a session opened; false
+   means the line is a question after all. */
+export async function trySession(raw, shell) {
+  if (session || !looksLikePhrase(raw) || !(await configured())) return false;
   const { keyBytes, token } = await derive(raw);
   let answer;
   try { const res = await api({ op: 'auth', token }); answer = res.ok ? await res.json() : null; } catch { return false; }
   if (answer?.ok !== true) return false;
   session = { key: await importKey(keyBytes), token, name: null, shown: [] };
-  // The word stays out of the ↑ history and off the screen.
+  // The phrase stays out of the ↑ history and off the screen.
   shell.history = shell.history.filter((h) => h !== raw);
   open(shell);
   return true;
 }
 
-export function lockVault({ quiet = false } = {}) {
+export function endSession({ quiet = false } = {}) {
   const shell = desk.terminal?.shell;
   if (!session) return;
   session = null;
   if (!shell) return;
-  if (shell.mode?.name === 'notes') shell.mode = null;
+  if (shell.mode?.name === 'sync') shell.mode = null;
   shell.promptOverride = null;
   shell.clear();
   desk.announceClear?.();
-  if (!quiet) shell.print('locked.', 'dim');
+  if (!quiet) shell.print('closed.', 'dim');
 }
 
 if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { session = null; });
 
-/* ── The notes mode ── */
+/* ── The session mode ── */
 const when = (ts) => new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 function open(shell) {
   shell.clear();
   desk.announceClear?.();
-  shell.promptOverride = [{ t: 'notes', c: 'yellow' }, { t: '> ', c: 'dim' }];
+  shell.promptOverride = [{ t: 'sync', c: 'yellow' }, { t: '> ', c: 'dim' }];
   shell.print([[
-    { t: 'notes', c: 'yellow', b: true },
+    { t: 'sync', c: 'yellow', b: true },
     { t: ' · open for this session. Enter sends a line; Enter alone refreshes; ', c: 'dim' },
     { t: 'del N', c: 'accent' }, { t: ' deletes; ', c: 'dim' },
-    { t: 'lock', c: 'accent' }, { t: ' or Esc closes.', c: 'dim' },
+    { t: 'close', c: 'accent' }, { t: ' or Esc ends it.', c: 'dim' },
   ]]);
   shell.print([[{ t: 'your name for this session?', c: 'dim' }]]);
   shell.mode = {
-    name: 'notes',
+    name: 'sync',
     input() {},
-    escape() { lockVault(); },
-    submit(value) { handle(value.trim(), shell).catch(() => shell.print('notes: something went wrong. Try again.', 'red')); },
+    escape() { endSession(); },
+    submit(value) { handle(value.trim(), shell).catch(() => shell.print('sync: something went wrong. Try again.', 'red')); },
   };
   shell.dirty = true;
 }
@@ -92,7 +92,7 @@ async function handle(line, shell) {
     return refresh(shell);
   }
   if (!line) return refresh(shell);
-  if (/^(lock|exit|quit|q|close)$/i.test(line)) return lockVault();
+  if (/^(close|lock|exit|quit|q)$/i.test(line)) return endSession();
   const del = line.match(/^del(?:ete)?\s+(\d+)$/i);
   if (del) return remove(Number(del[1]), shell);
   return send(line, shell);
@@ -100,12 +100,12 @@ async function handle(line, shell) {
 
 async function call(payload, shell) {
   const res = await api({ ...payload, token: session.token });
-  if (!res.ok) { shell.print('notes: the server is not answering.', 'red'); return null; }
+  if (!res.ok) { shell.print('sync: the server is not answering.', 'red'); return null; }
   const data = await res.json();
   if (data.ok === false) {
-    if (data.limited) { shell.print('notes: too many requests. Give it a minute.', 'red'); return null; }
-    shell.print('notes: the server no longer accepts this word.', 'red');
-    lockVault({ quiet: true });
+    if (data.limited) { shell.print('sync: too many requests. Give it a minute.', 'red'); return null; }
+    shell.print('sync: the server no longer accepts this phrase.', 'red');
+    endSession({ quiet: true });
     return null;
   }
   return data;
@@ -114,16 +114,16 @@ async function call(payload, shell) {
 async function refresh(shell) {
   const data = await call({ op: 'list' }, shell);
   if (!data || !session) return;
-  const entries = [];
+  const records = [];
   for (const row of data.entries || []) {
-    try { entries.push({ id: row.id, ...(await decrypt(session.key, row.c)) }); }
-    catch { entries.push({ id: row.id, from: '?', text: '[unreadable: written with a different word]', ts: 0 }); }
+    try { records.push({ id: row.id, ...(await decrypt(session.key, row.c)) }); }
+    catch { records.push({ id: row.id, from: '?', text: '[unreadable: written under a different phrase]', ts: 0 }); }
   }
-  session.shown = entries;
-  if (!entries.length) return shell.print('nothing here yet. Type a line and press Enter.', 'dim');
-  const start = Math.max(0, entries.length - 40);
+  session.shown = records;
+  if (!records.length) return shell.print('nothing here yet. Type a line and press Enter.', 'dim');
+  const start = Math.max(0, records.length - 40);
   if (start > 0) shell.print(`… ${start} earlier`, 'dim');
-  entries.slice(start).forEach((e, i) => shell.print([
+  records.slice(start).forEach((e, i) => shell.print([
     { t: `${String(start + i + 1).padStart(3)}  `, c: 'dim' },
     { t: e.ts ? when(e.ts) : '', c: 'dim' },
     { t: `  ${e.from}: `, c: 'cyan' },
@@ -140,9 +140,9 @@ async function send(text, shell) {
 }
 
 async function remove(n, shell) {
-  const entry = session.shown[n - 1];
-  if (!entry) return shell.print(`del: no line ${n}. Press Enter to see the numbers.`, 'red');
-  const data = await call({ op: 'del', id: entry.id }, shell);
+  const record = session.shown[n - 1];
+  if (!record) return shell.print(`del: no line ${n}. Press Enter to see the numbers.`, 'red');
+  const data = await call({ op: 'del', id: record.id }, shell);
   if (!data || !session) return;
   session.shown.splice(n - 1, 1);
   shell.print(`deleted ${n}.`, 'dim');

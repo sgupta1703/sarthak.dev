@@ -5,7 +5,7 @@ import { formatDoc } from './format';
 import { levenshtein, tokenize } from './shell';
 import { banner } from './boot';
 import { desk, useDesk } from '../store';
-import { attemptVault, lockVault } from './vault';
+import { endSession, trySession } from './sync';
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9@. -]/g, '').trim();
 
@@ -240,7 +240,7 @@ export function createCommands(shell, act) {
       },
     },
     credits: { desc: 'who made what', run() { p(formatDoc(act.credits())); } },
-    exit: { desc: 'back to the site', run() { lockVault({ quiet: true }); p('logout', 'dim'); setTimeout(() => act.exit(), 350); } },
+    exit: { desc: 'back to the site', run() { endSession({ quiet: true }); p('logout', 'dim'); setTimeout(() => act.exit(), 350); } },
   };
 
   // Easter eggs register here (phase 5) without showing up in `help`.
@@ -272,8 +272,8 @@ export function createCommands(shell, act) {
       // A near-miss on a short command line is probably a typo; anything else is a question.
       const guess = words.length <= 2 ? suggest(name) : null;
       if (guess) return p([[{ t: `${name}: command not found. Did you mean `, c: 'dim' }, ...hint(guess), { t: '?', c: 'dim' }]]);
-      // A single word might be the secret word for the notes; it is never sent to JARVIS until that is ruled out.
-      return attemptVault(raw, shell).then((opened) => (opened ? undefined : act.ask(raw)));
+      // A single word may open a session (sync.js); it goes to JARVIS only once that is ruled out.
+      return trySession(raw, shell).then((opened) => (opened ? undefined : act.ask(raw)));
     },
     complete(input) {
       const words = tokenize(input);

@@ -1,13 +1,12 @@
-/* The secret notes behind the desk's terminal: the server half. One handler
-   serves the Vercel function (api/notes.js) and the Vite dev server.
+/* Session records for the desk's terminal: the server half. One handler
+   serves the Vercel function (api/sync.js) and the Vite dev server.
 
-   What the server knows: NOTES_AUTH_HASH, the SHA-256 of a token the browser
-   derives from the secret word (src/three/terminal/vaultCrypto.js), and the
-   ciphertext of each note. The word never arrives here; neither does the key
-   that encrypts the notes. Reading this code, the environment or the
-   database yields nothing readable without the word.
+   The server holds SYNC_KEY_HASH, the SHA-256 of a token the browser derives
+   from a phrase (src/three/terminal/codec.js), and the ciphertext of each
+   record. Neither the phrase nor the key that encrypts the records arrives
+   here.
 
-   POST /api/notes { op, token?, entry?, id? } → JSON
+   POST /api/sync { op, token?, entry?, id? } → JSON
      ping                 { configured }            no token
      auth                 { ok: true }              the token checks out
      list                 { entries: [{ id, c }] }  c is ciphertext
@@ -15,23 +14,23 @@
      del   { id }         { ok }
    A wrong token gets 200 { ok: false } (and { limited: true } once an
    address has tried too often) rather than a 4xx, so a visitor's console
-   stays clean; 503 when the feature is not configured. */
+   stays clean; 503 when nothing is configured. */
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 export const LIMITS = {
-  entry: 4096,          // characters of ciphertext per note (about 3 KB of text)
-  entries: 500,         // notes kept; older ones fall off
+  entry: 4096,          // characters of ciphertext per record (about 3 KB of text)
+  entries: 500,         // records kept; older ones fall off
   body: 8 * 1024,       // bytes
-  authPerMinute: 8,     // wrong words per address
+  authPerMinute: 8,     // wrong phrases per address
   authPerDay: 60,
-  opsPerMinute: 60,     // calls per address once unlocked
+  opsPerMinute: 60,     // calls per address once open
 };
 
 /* ── Storage ──
    Upstash Redis over REST. Vercel's marketplace integration sets
    KV_REST_API_URL/TOKEN; Upstash's own console gives UPSTASH_REDIS_REST_*. */
-const KEY = 'notes:v1';
+const KEY = 'sync:v1';
 
 export function redisStore(env) {
   const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
@@ -77,7 +76,7 @@ export function fileStore(path) {
 }
 
 /* ── Rate limiting (per instance, like the guide's: a speed bump) ── */
-const tries = new Map();  // wrong words per address
+const tries = new Map();  // wrong phrases per address
 const ops = new Map();    // calls per address
 
 function bucket(map, ip, now) {
@@ -125,7 +124,7 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-export async function handleNotes(req, res, env = process.env, { store = redisStore(env) } = {}) {
+export async function handleSync(req, res, env = process.env, { store = redisStore(env) } = {}) {
   if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { message: 'POST only.' }); }
   const origin = req.headers.origin;
   if (origin) {
@@ -136,7 +135,7 @@ export async function handleNotes(req, res, env = process.env, { store = redisSt
   try { body = await readBody(req); }
   catch (error) { return sendJson(res, error.status || 400, { message: 'That request didn’t parse.' }); }
 
-  const hash = typeof env.NOTES_AUTH_HASH === 'string' ? env.NOTES_AUTH_HASH.trim().toLowerCase() : '';
+  const hash = typeof env.SYNC_KEY_HASH === 'string' ? env.SYNC_KEY_HASH.trim().toLowerCase() : '';
   const ready = /^[0-9a-f]{64}$/.test(hash) && !!store;
   if (body?.op === 'ping') return sendJson(res, 200, { configured: ready });
   if (!ready) return sendJson(res, 503, { message: 'Not configured.' });
@@ -170,7 +169,7 @@ export async function handleNotes(req, res, env = process.env, { store = redisSt
       default: return sendJson(res, 400, { message: 'Unknown op.' });
     }
   } catch (error) {
-    console.error('[notes]', String(error.message).slice(0, 200));
+    console.error('[sync]', String(error.message).slice(0, 200));
     return sendJson(res, 502, { message: 'Storage is not answering.' });
   }
 }

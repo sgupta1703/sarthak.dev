@@ -20,19 +20,19 @@ function guideApi(env) {
   };
 }
 
-// /api/notes during `npm run dev`: the secret notes handler with its Redis
-// when KV_* is set, otherwise a git-ignored file (ciphertext only).
-function notesApi(env) {
+// /api/sync during `npm run dev`: the terminal's session records, in Redis
+// when KV_* is set, otherwise in a git-ignored file.
+function syncApi(env) {
   return {
-    name: 'desk-notes-api',
+    name: 'desk-sync-api',
     configureServer(server) {
-      server.middlewares.use('/api/notes', async (req, res) => {
+      server.middlewares.use('/api/sync', async (req, res) => {
         try {
-          const { handleNotes, redisStore, fileStore } = await server.ssrLoadModule('/server/notes.js');
-          await handleNotes(req, res, env, { store: redisStore(env) || fileStore('.notes-dev.json') });
+          const { handleSync, redisStore, fileStore } = await server.ssrLoadModule('/server/sync.js');
+          await handleSync(req, res, env, { store: redisStore(env) || fileStore('.sync-dev.json') });
         } catch (error) {
-          server.config.logger.error(`[notes] ${error.stack || error}`);
-          if (!res.headersSent) { res.statusCode = 500; res.end('{"message":"notes crashed."}'); }
+          server.config.logger.error(`[sync] ${error.stack || error}`);
+          if (!res.headersSent) { res.statusCode = 500; res.end('{"message":"sync crashed."}'); }
         }
       });
     },
@@ -41,9 +41,9 @@ function notesApi(env) {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), ['GEMINI_', 'NOTES_', 'KV_', 'UPSTASH_']);
+  const env = loadEnv(mode, process.cwd(), ['GEMINI_', 'SYNC_', 'KV_', 'UPSTASH_']);
   return {
-  plugins: [react(), guideApi(env), notesApi(env)],
+  plugins: [react(), guideApi(env), syncApi(env)],
   // The 3D desk is lazy-loaded, so in dev its dependencies would otherwise be
   // discovered (and re-optimized) only after the page has loaded.
   optimizeDeps: {

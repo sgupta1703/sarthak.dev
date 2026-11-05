@@ -7,7 +7,7 @@ import { actions } from './actions';
 import { installEggs } from '../terminal/eggs';
 import { checkNightOwl } from './achievements';
 import { desk, useDesk } from '../store';
-import { lockVault } from '../terminal/vault';
+import { endSession } from '../terminal/sync';
 
 /* Owns the shell: ticks it every frame (cursor, typewriter, redraws) and
    exposes desk.terminal for the morph, the input layer and the palette. */
@@ -38,7 +38,7 @@ export default function TerminalSystem() {
       // Start over at the banner: whatever is running stops (an answer, vim,
       // typed-out text). The command history stays.
       reset() {
-        lockVault({ quiet: true });
+        endSession({ quiet: true });
         shell.cancelLater();
         shell.streaming = null;
         shell.queue.forEach((q) => q.resolve());

@@ -47,7 +47,7 @@ export class Shell {
     this.dirty = true;
     this.handlers = null;
     this.overlay = null;
-    this.promptOverride = null; // a mode's own prompt (the notes)
+    this.promptOverride = null; // a mode's own prompt
     this.timers = new Set();
   }
 

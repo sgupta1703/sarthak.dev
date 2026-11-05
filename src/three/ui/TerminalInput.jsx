@@ -21,7 +21,7 @@ export default function TerminalInput() {
       el.appendChild(p);
       while (el.childNodes.length > 24) el.removeChild(el.firstChild);
     };
-    // The notes wipe their lines from the live region when they lock.
+    // A session that ends wipes its lines from the live region.
     desk.announceClear = () => log.current?.replaceChildren();
     return () => { desk.announce = null; desk.announceClear = null; desk.termInput = null; };
   }, []);
