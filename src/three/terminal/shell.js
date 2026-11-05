@@ -47,6 +47,7 @@ export class Shell {
     this.dirty = true;
     this.handlers = null;
     this.overlay = null;
+    this.promptOverride = null; // a mode's own prompt (the notes)
     this.timers = new Set();
   }
 
@@ -63,6 +64,7 @@ export class Shell {
   }
 
   prompt() {
+    if (this.promptOverride) return this.promptOverride;
     return [{ t: 'sarthak@desk', c: 'green' }, { t: ':', c: 'dim' }, { t: pretty(this.cwd), c: 'accent' }, { t: '$ ', c: 'dim' }];
   }
 

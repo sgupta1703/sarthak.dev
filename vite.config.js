@@ -20,9 +20,30 @@ function guideApi(env) {
   };
 }
 
+// /api/notes during `npm run dev`: the secret notes handler with its Redis
+// when KV_* is set, otherwise a git-ignored file (ciphertext only).
+function notesApi(env) {
+  return {
+    name: 'desk-notes-api',
+    configureServer(server) {
+      server.middlewares.use('/api/notes', async (req, res) => {
+        try {
+          const { handleNotes, redisStore, fileStore } = await server.ssrLoadModule('/server/notes.js');
+          await handleNotes(req, res, env, { store: redisStore(env) || fileStore('.notes-dev.json') });
+        } catch (error) {
+          server.config.logger.error(`[notes] ${error.stack || error}`);
+          if (!res.headersSent) { res.statusCode = 500; res.end('{"message":"notes crashed."}'); }
+        }
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), guideApi(loadEnv(mode, process.cwd(), 'GEMINI_'))],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), ['GEMINI_', 'NOTES_', 'KV_', 'UPSTASH_']);
+  return {
+  plugins: [react(), guideApi(env), notesApi(env)],
   // The 3D desk is lazy-loaded, so in dev its dependencies would otherwise be
   // discovered (and re-optimized) only after the page has loaded.
   optimizeDeps: {
@@ -35,4 +56,5 @@ export default defineConfig(({ mode }) => ({
       'leva', 'r3f-perf',
     ],
   },
-}))
+  };
+})

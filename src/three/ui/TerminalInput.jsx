@@ -21,7 +21,9 @@ export default function TerminalInput() {
       el.appendChild(p);
       while (el.childNodes.length > 24) el.removeChild(el.firstChild);
     };
-    return () => { desk.announce = null; desk.termInput = null; };
+    // The notes wipe their lines from the live region when they lock.
+    desk.announceClear = () => log.current?.replaceChildren();
+    return () => { desk.announce = null; desk.announceClear = null; desk.termInput = null; };
   }, []);
 
   // Start typing anywhere on the desk and the terminal takes it.

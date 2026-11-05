@@ -227,3 +227,52 @@ same content. Either way JARVIS only answers from
 `node scripts/guide-test.mjs` checks the handler against a fake Gemini (no
 key needed), and `node scripts/guide-ui-test.mjs` checks the terminal end to
 end against `npm run dev`.
+
+## Secret notes
+
+A private, shared notepad behind the desk's terminal, for two people who
+know one word. Type the word on its own line in the terminal and the notes
+open: give a name for the session, then every line you enter is a message,
+Enter alone refreshes, `del N` deletes line N, and `lock` or Esc closes them
+(so does `exit`, a desk reset or leaving the page). The word is never sent to
+JARVIS and never leaves the browser.
+
+### How it stays secret
+
+- The browser turns the word into 64 bytes with PBKDF2 (310,000 rounds,
+  `src/three/terminal/vaultCrypto.js`). Half is the AES-GCM key that encrypts
+  every note in the browser; the other half, as hex, is a token the browser
+  shows the server.
+- The server (`server/notes.js`, deployed as `api/notes.js`) holds only
+  `NOTES_AUTH_HASH`, the SHA-256 of that token, and the ciphertext. It cannot
+  read the notes, and the token does not reveal the key.
+- The repository holds no secrets: this file, the code and the public salt
+  give an attacker nothing without the word. The database holds ciphertext.
+  The environment holds a hash of a derived value.
+- An address that tries eight wrong words in a minute, or sixty in a day, is
+  refused; browsers on other sites are refused outright.
+- The word is only ever tried as a whole single line without spaces, so
+  ordinary questions never pay for the derivation.
+
+What this does not protect against: a weak word. Anyone who guesses it reads
+everything, and with the hash in hand a determined attacker can try words
+offline at about a thousand a second per core. Use a long word, or two joined,
+and keep it off chat logs. Changing the word makes old notes unreadable, by
+design; `del` them first if you want them gone rather than orphaned.
+
+### Set it up
+
+1. Storage: in Vercel, open the project, then **Storage → Create → Upstash for
+   Redis** (free tier) and connect it. That adds `KV_REST_API_URL` and
+   `KV_REST_API_TOKEN` to the project. Pull them into `.env.local` with
+   `vercel env pull`, or leave them out locally: `npm run dev` then keeps
+   notes in `.notes-dev.json` (git-ignored).
+2. The word: run `node scripts/notes-setup.mjs --write`. It asks for the word
+   twice with the echo off, prints `NOTES_AUTH_HASH=…`, writes it to
+   `.env.local`, and forgets the word. Nothing else ever stores it.
+3. Put the same `NOTES_AUTH_HASH` line in Vercel → Settings → Environment
+   Variables (Production and Preview), redeploy, and tell the other person
+   the word in person.
+
+`node scripts/notes-test.mjs` checks the handler and the crypto end to end
+with an in-memory store, no Redis or network needed.
