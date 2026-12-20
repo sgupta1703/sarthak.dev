@@ -1,0 +1,52 @@
+/* ─── The scenes on the home page (Scenes.jsx) ─────────────────────────────── */
+.site { --gutter: clamp(16px, 4vw, 40px); }
+.site[data-scenes] { position: relative; }
+.site[data-scenes] > .col { position: relative; z-index: 1; }
+.site[data-scenes] .page { gap: 0; grid-template-columns: minmax(0, 1fr); }
+/* The opening lines have the first screen to themselves. 6rem is the name
+   above them and its gap. */
+.site[data-scenes] .home { align-content: start; min-height: calc(100vh - var(--top) - 6rem); min-height: calc(100svh - var(--top) - 6rem); }
+
+/* One canvas behind the whole page. It's as tall as a phone's screen gets, so
+   no strip shows under it when the address bar slides away. */
+.thread { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.thread-hold { position: sticky; top: 0; height: 100vh; height: 100lvh; }
+.thread-canvas { display: block; width: 100%; height: 100%; }
+
+/* The links, as quiet as they are in the footer. */
+.site[data-scenes] .home-links { margin-top: 0.25rem; }
+.site[data-scenes] .home-links a, .site[data-scenes] .home-links .view3d { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: transparent; text-underline-offset: 4px; }
+.site[data-scenes] .home-links a:hover, .site[data-scenes] .home-links .view3d:hover { text-decoration-color: currentColor; }
+
+/* The words sit in one layer that stays put from the first screen to the last,
+   so it reaches a screen past the sections at both ends. A section plays, and
+   its last 0.85 of a screen (CROSS) is the line turning into the next scene. */
+.scenes { width: calc(100cqw + 2 * var(--gutter)); margin-left: calc(50% - 50cqw - var(--gutter)); margin-block: -100vh; margin-block: -100svh; padding-bottom: 100vh; padding-bottom: 100svh; pointer-events: none; }
+.captions { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.scene { height: 195vh; height: 195svh; }
+.scene-caption {
+  color: var(--ink); opacity: 0; position: absolute; left: max(5.5%, (100% - 1240px) / 2); right: max(5.5%, (100% - 1240px) / 2); bottom: clamp(1.5rem, 5vh, 3rem);
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.2fr) auto; align-items: end; gap: 0 2.5rem;
+}
+.scene-caption.is-on { pointer-events: auto; }
+.site .scene-caption h2 { font-size: clamp(1.5rem, 1.15rem + 1.1vw, 2.125rem); line-height: 1.15; margin-bottom: 0.35rem; }
+.site .scene-caption a { text-decoration-thickness: 1px; }
+.site .scene-caption a:hover { color: var(--mark); }
+.scene-line { max-width: 24rem; }
+.scene-figure { display: grid; justify-items: end; text-align: right; font-size: 0.9375em; }
+.scene-number { font-size: clamp(2.25rem, 1.5rem + 2.2vw, 3.5rem); line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+/* The whole line comes back between these words and the footer. */
+.scenes-end { min-height: calc(100vh - 11.5rem); min-height: calc(100svh - 11.5rem); padding-block: 15vh 17rem; }
+.scenes-end p { max-width: 30rem; font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem); line-height: 1.45; }
+/* The copy that fades out when you leave home is only its first screen. */
+.page-ghost .scenes, .page-ghost .scenes-end { display: none; }
+
+@media (max-width: 699px), (max-aspect-ratio: 19/20) {
+  .scene-caption { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; bottom: 1.75rem; }
+  .scene-figure { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 0.6rem; text-align: left; }
+  .scenes-end { padding-block: 11vh 22rem; }
+}
+@media (prefers-reduced-motion: reduce) { .scene { height: 135vh; height: 135svh; } }
+/* One row on a small phone, so the line still fits under it. */
+@media (max-width: 480px) { .site[data-scenes] .home-links { font-size: 0.84em; column-gap: 0.62rem; } .site[data-scenes] .home-links .view3d { gap: 0.3rem; } }
+@media print { .thread, .scenes { display: none; } .site[data-scenes] .home { min-height: 0; } }

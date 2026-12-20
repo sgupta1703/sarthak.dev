@@ -16,7 +16,8 @@ Deployed on Vercel with zero config: `dist/` is the static site and
 ## The page
 
 Text only, in the manner of mutex.nyc: Libre Caslon Text on a cream ground, a
-short home page of one-line facts, then work, projects and more pages on the
+short home page of one-line facts, then scenes that play as you scroll
+(below), and work, projects and more pages on the
 hash, with a fade-out and rise-in between pages and underlines that thicken
 on hover. Everything it says comes from
 [`src/content/portfolio.js`](src/content/portfolio.js); the layout is
@@ -26,6 +27,41 @@ colors) from [`src/site/style.js`](src/site/style.js). `applyStyle()` writes
 those settings onto `<html>` as CSS variables and data attributes; the desk's
 UI reads `--bg`, `--accent`, `--font-mono` and friends from there, and its
 snapshot looks for `header.nav` and `main.site-main`.
+
+### The scenes
+
+The home page is told with one line. Under the opening words it draws itself as
+six small shapes and ends in an arrow pointing down. Scrolling dives into it,
+and it becomes a full-screen scene per job, each showing how that work works: a
+Spanish sentence comes apart into its grammar, a voice message becomes a calendar
+event, 5,000 scraps sort into a directory, a submarine pings the sea floor to
+keep track of itself, a radio wave folds into the dots a receiver sees, noise
+sharpens into a picture. At the end the whole line comes back, in color, with
+names.
+
+The scenes are independent. Which ones appear, in what order, for which job and
+with which of its stats, is `SCENES` in
+[`src/content/portfolio.js`](src/content/portfolio.js). The code is in
+`src/site/scenes/`:
+
+- `Scenes.jsx`: the sections, each scene's colors (`LOOK`), and the loop that
+  turns the scroll position into a moment of a scene or of the stretch between
+  two, and `live`, the part of each scene where something moves, so no scrolling
+  is spent on the rest. All of it is painted on one 2D canvas behind the page,
+  in the same frame the page scrolls; the words sit in one layer that stays put
+  and fades from scene to scene. Wheel scrolling glides to a stop with Lenis, on
+  this page only. The opening screen repeats the footer links, which are a long
+  way down.
+- `thread.js`: the line. It's always the same number of pieces, so any shape can
+  turn into any other, and `SHAPES` has each scene's small shape.
+- One module per scene, each returning `draw(ctx, view, t)`, with t from 0 to 1,
+  and `count(t)` if its figure counts up. At t = 0 and t = 1, `draw` returns the
+  line the scene starts from and ends on, and the hand-offs follow from that. To
+  add one, write the module, give it a `MAKE` and `LOOK` entry and a shape, and
+  list it in `SCENES`.
+
+With reduced motion each scene is its finished picture and nothing morphs. The
+Style Lab's previews leave all of this out.
 
 ### Style Lab
 
@@ -63,8 +99,10 @@ monitor is a working terminal, and JARVIS answers questions typed into it.
 - The persistent **Overview** button returns from any object and recenters
   the room. **Display** opens the quality controls. In the terminal, Shift+Tab
   moves focus to Overview; Tab still completes commands.
-- The desk's code, models and GPU check are fetched on intent (hovering,
-  focusing or touching the button) and live in `src/three/`. Until then the
+- The desk's code and models are fetched on intent (hovering, focusing or
+  touching the button) and live in `src/three/`. The GPU check waits for the
+  click: on some drivers the WebGL context it makes stalls the page's drawing
+  a while later, and the home page's scenes would show it. Until then the
   page is React, the content and one stylesheet. The physics
   engine is prefetched on toy hover or after the ready desk has been idle;
   Data Saver skips prefetching. Physics starts on a grab or a notepad tear.
@@ -78,7 +116,8 @@ monitor is a working terminal, and JARVIS answers questions typed into it.
 The desk picks a tier from the GPU (detect-gpu, with its benchmark files
 self-hosted in `public/3d/benchmarks/`), then trades pixel ratio for frame
 rate as it runs and drops a tier only if that isn't enough. The tier is
-worked out while the desk's code downloads and remembered per GPU and screen.
+worked out from the click, while the rest of the desk loads, and remembered
+per GPU and screen, so later visits skip it.
 
 Every shader the tier needs is linked before the scene's first frame, a few
 at a time on the driver's threads (`src/three/systems/warm.js`), so the page
@@ -120,6 +159,7 @@ Test scripts (Playwright, against `npm run dev` on port 5199:
 | `node scripts/bundle-check.mjs` | after `npm run build`: the page loads no desk code before intent |
 | `node scripts/physics-test.mjs` | grabbing and throwing, paper, easter eggs |
 | `node scripts/sound-test.mjs` | audio unlock, levels of every effect, on/off |
+| `node scripts/scenes-test.mjs` | the home page's line and scenes: it clears the words, each scene plays, each hand-off moves, figures count up, leaving and returning, reduced motion, the way into the desk; `--part scenes` and `--part rest` split it in two to run side by side; `--perf` measures frame times |
 | `node scripts/guide-test.mjs` | the JARVIS handler against a fake Gemini (no server needed) |
 | `node scripts/guide-ui-test.mjs` | asking JARVIS in the terminal |
 | `node scripts/quality-test.mjs` | tiers, hidden-tab pause, dispose and return, `?debug` |

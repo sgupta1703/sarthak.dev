@@ -52,7 +52,7 @@ export const FONTS = {
   times: { label: 'Times', stack: '"Times New Roman", Times, serif', group: 'System' },
   courier: { label: 'Courier', stack: '"Courier New", Courier, monospace', group: 'System' },
 };
-export const fontStack = (key) => (FONTS[key] || FONTS.system).stack;
+const fontStack = (key) => (FONTS[key] || FONTS.system).stack;
 
 /* Six directions. Keys:
    fb/fh/fm fonts (body, headings or 'same', mono) · mono: what the mono font is used for

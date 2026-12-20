@@ -150,6 +150,8 @@ ul, ol { list-style: none; }
 .site[data-pages="1"] .foot { margin-top: var(--sg); }
 .site[data-pages="1"] .foot .links { font-size: 1em; gap: 0.25rem 1.25rem; }
 
+@media (max-width: 480px) { .site[data-pages="1"] { --top: 3.25rem !important; } } /* over the inline value */
+
 /* ─── Dates under the title (italic, then the role or the stack) ───────────── */
 .site .when-line { font-size: 0.875em; letter-spacing: 0.02em; color: var(--text-2); }
 .site .when-line em { font-style: italic; letter-spacing: 0; }

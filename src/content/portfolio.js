@@ -50,12 +50,14 @@ export const ABOUT = {
 
 /* The home page when the site is split into pages (src/site/style.js, `pages`):
    short lines, each an array of segments. `href` links out, `to` opens one
-   of the site's pages (work, projects, more), `i` is italic. null is a gap. */
+   of the site's pages (work, projects, more), `i` is italic. null is a gap.
+   The lines before the first gap are also on the link preview image: after
+   changing them, run `node scripts/og-image.mjs`. */
 export const HOME = {
   lines: [
-    [{ t: 'Co-Founder & Lead Engineer @ ' }, { t: 'Lingua', href: 'https://linguaclassroom.com' }, { t: '.' }],
-    [{ t: 'AI SWE Intern @ ' }, { t: 'Qualcomm', href: 'https://www.qualcomm.com' }, { t: '.' }],
-    [{ t: 'University of Florida', href: 'https://www.ufl.edu' }, { t: ' ’28 | B.S./M.S. in Computer Science.' }],
+    [{ t: 'Co-founder @ ' }, { t: 'Lingua', href: 'https://linguaclassroom.com' }, { t: '.' }],
+    [{ t: 'CS + Econ @ ' }, { t: 'University of Florida', href: 'https://www.ufl.edu' }, { t: ' ’28.' }],
+    [{ t: 'Prev @ ' }, { t: 'Qualcomm', href: 'https://www.qualcomm.com' }, { t: '.' }],
     null,
     [{ t: 'Researching LLM agents for wireless systems at UF’s EdgeAI Lab.' }],
     [{ t: 'Previously robotics software for an autonomous submarine.' }],
@@ -63,6 +65,18 @@ export const HOME = {
     [{ t: 'Check out my ' }, { t: 'work', to: 'work' }, { t: ' and ' }, { t: 'projects', to: 'projects' }, { t: '!' }],
   ],
 };
+
+/* The scenes on the home page, in order (src/site/scenes). `scene` is the
+   drawing, `id` the job it's about, `stat` which of that job's stats it
+   shows, and `shows` describes the drawing for anyone who can't see it. */
+export const SCENES = [
+  { scene: 'sentence', id: 'lingua', stat: 0, shows: 'The sentence “¿Qué te gustaría comer hoy?” separates into words with their sounds, meanings and grammar, then lines connect each piece to “What would you like to eat today?”' },
+  { scene: 'voice', id: 'qualcomm', shows: 'A voice message turns into text. Lunch, Thursday, noon and the place light up and become a calendar event.' },
+  { scene: 'directory', id: 'fci', stat: 0, shows: 'Five thousand scattered marks line up into a directory, and one opens to show who a food pantry is for, when it is open and what it costs.' },
+  { scene: 'sonar', id: 'mil', stat: 0, shows: 'A small submarine crosses the sea floor, firing four sound beams at it; each echo leaves a dot. As the pings speed up to ten a second, the dashed outline of where it thinks it is stops wandering and stays on top of it.' },
+  { scene: 'signal', id: 'edgeai', shows: 'A radio wave folds into a grid of dots. In simulation each dot lands in its box; on a real radio they scatter and some land in the wrong one.' },
+  { scene: 'frames', id: 'verg', stat: 1, shows: 'Noise sharpens into a picture of hills at dawn, then the view pulls back to a wall of 200 pictures.' },
+];
 
 export const CONTACT = {
   title: 'Let’s build something together.',

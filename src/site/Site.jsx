@@ -3,6 +3,7 @@ import { ABOUT, AWARDS, CERTS, CONTACT, EDUCATION, EXPERIENCE, HOME, PROFILE, PR
 import { DEFAULT, applyStyle, ensureFonts, fontKeys, styleProps } from './style';
 import { Rich } from './components/Text';
 import Toaster from './components/Toaster';
+import Scenes, { Thread } from './scenes/Scenes';
 import View3DButton from '../three/View3DButton';
 import View3DHost from '../three/View3DHost';
 import './site.css';
@@ -70,7 +71,7 @@ function Transition({ id, on, children }) {
   }, [ghost]);
   return (
     <div className="page-stage">
-      {ghost && <div ref={ghostRef} className="page-ghost" inert="" aria-hidden="true">{ghost.children}</div>}
+      {ghost && <div ref={ghostRef} className="page-ghost" inert aria-hidden="true">{ghost.children}</div>}
       <div key={id} ref={liveRef} className="page">{children}</div>
     </div>
   );
@@ -85,6 +86,19 @@ function Links({ s, list = false, with3d = false }) {
       <li><a href={PROFILE.resume} {...external}>Résumé</a></li>
       {with3d && (s.nav === 'none' || s.pages) && <li><View3DButton /></li>}
     </ul>
+  );
+}
+
+/* Where else to find Sarthak, and the way into the 3D desk. */
+function Elsewhere({ className = '' }) {
+  return (
+    <nav className={`links ${className}`.trim()} aria-label="Contact">
+      <a href={PROFILE.linkedin} {...external}>LinkedIn</a>
+      <a href={PROFILE.github} {...external}>GitHub</a>
+      <a href={`mailto:${PROFILE.email}`}>Email</a>
+      <a href={PROFILE.resume} {...external}>Résumé</a>
+      <View3DButton />
+    </nav>
   );
 }
 
@@ -145,14 +159,16 @@ function Entry({ s, when, where, title, tag, link, role, line, bullets, stack })
   return <article className="entry">{body}</article>;
 }
 
-/* The short home page of pages mode: groups of one-line facts. */
-function Home({ go }) {
+/* The short home page of pages mode: groups of one-line facts, then the
+   scenes (not in the lab's previews, which show several copies at once). */
+function Home({ go, scenes }) {
   const groups = [[]];
   for (const line of HOME.lines) {
     if (line === null) groups.push([]);
     else groups[groups.length - 1].push(line);
   }
   return (
+    <>
     <section className="home" aria-label="Introduction">
       {groups.map((group, i) => (
         <div className="home-group" key={i}>
@@ -168,7 +184,11 @@ function Home({ go }) {
           ))}
         </div>
       ))}
+      {/* The footer is a long way down once there are scenes. */}
+      {scenes && <Elsewhere className="home-links" />}
     </section>
+    {scenes && <Scenes go={go} PageLink={PageLink} />}
+    </>
   );
 }
 
@@ -192,6 +212,8 @@ export default function Site({ settings = DEFAULT, preview = false }) {
   // In a preview the route lives in memory; on the real page the hash is the route.
   const go = preview ? (to) => (e) => { e.preventDefault(); setLocal(to); } : () => undefined;
   useEffect(() => { if (pages && !preview) window.scrollTo(0, 0); }, [route, pages, preview]);
+
+  const scenes = pages && !preview && route === '';
 
   const bare = preview || pages;
   const showIntro = !pages && (s.nav === 'none' || s.intro !== 'none');
@@ -274,10 +296,11 @@ export default function Site({ settings = DEFAULT, preview = false }) {
   } else if (route === 'work') page = <Section id="work" title="" bare>{work}</Section>;
   else if (route === 'projects') page = <Section id="projects" title="" bare>{projects}</Section>;
   else if (route === 'more') page = more;
-  else page = <Home go={go} />;
+  else page = <Home go={go} scenes={scenes} />;
 
   return (
-    <div className="site" id={preview ? undefined : 'top'} style={{ ...vars, colorScheme: dark ? 'dark' : 'light' }} {...data}>
+    <div className="site" id={preview ? undefined : 'top'} style={{ ...vars, colorScheme: dark ? 'dark' : 'light' }} {...data} data-scenes={scenes ? '' : undefined}>
+      {scenes && <Thread />}
       <div className="col">
         {pages ? (
           <header className="nav nav-pages">
@@ -307,15 +330,7 @@ export default function Site({ settings = DEFAULT, preview = false }) {
         </main>
         {(pages || !!s.ftr) && (
           <footer className="foot">
-            {pages ? (
-              <nav className="links" aria-label="Contact">
-                <a href={PROFILE.linkedin} {...external}>LinkedIn</a>
-                <a href={PROFILE.github} {...external}>GitHub</a>
-                <a href={`mailto:${PROFILE.email}`}>Email</a>
-                <a href={PROFILE.resume} {...external}>Résumé</a>
-                <View3DButton />
-              </nav>
-            ) : (
+            {pages ? <Elsewhere /> : (
               <>
                 <span>© {new Date().getFullYear()} {PROFILE.name} · {PROFILE.location}</span>
                 <View3DButton />
