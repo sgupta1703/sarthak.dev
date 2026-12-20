@@ -89,10 +89,13 @@ export default function Morph({ open, session }) {
     const tween = (duration, update) => new Promise((done) => {
       tweens.current.push({ id, start: performance.now(), duration, update, done });
     });
-    const fade = (to, ms) => {
+    const fade = async (to, ms) => {
       root.style.transition = `opacity ${ms}ms linear`;
       root.style.opacity = String(to);
-      return wait(ms + 20);
+      await wait(ms + 20);
+      // On a busy main thread the transition starts late, so the clock alone
+      // would swap the page out halfway through it.
+      for (let i = 0; i < 40 && alive() && Number(getComputedStyle(root).opacity) !== to; i++) await wait(16);
     };
     // useProgress keeps every error since the page loaded; only this visit's count.
     const seenErrors = useProgress.getState().errors.length;

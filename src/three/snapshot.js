@@ -7,8 +7,8 @@
 
    Fixed and sticky layers can't be reproduced by capturing the whole page
    (nothing scrolls inside the clone), so the viewport is rebuilt in paint
-   order instead: background, every visible content block at its live
-   position, then the nav. */
+   order instead: background, the home page's canvas, every visible content
+   block at its live position, then the nav and the footer. */
 
 const INHERITED = new Set([
   'color', 'cursor', 'direction', 'font', 'font-family', 'font-feature-settings', 'font-kerning', 'font-optical-sizing',
@@ -207,6 +207,11 @@ export async function captureViewport() {
     ctx.fillStyle = css.getPropertyValue('--bg').trim() || getComputedStyle(document.body).backgroundColor;
     ctx.fillRect(0, 0, vw, vh);
 
+    // The home page's scenes are drawn behind its text.
+    const thread = document.querySelector('.thread-canvas');
+    const threadRect = thread && visibleRect(thread, vw, vh);
+    if (threadRect) ctx.drawImage(thread, threadRect.left, threadRect.top, threadRect.width, threadRect.height);
+
     const fonts = await warmFonts();
     const layers = [];
     const main = document.querySelector('.site-main');
@@ -214,6 +219,9 @@ export async function captureViewport() {
     const nav = document.querySelector('header.nav');
     const navRect = nav && visibleRect(nav, vw, vh);
     if (navRect) layers.push({ el: nav, rect: navRect });
+    const foot = document.querySelector('footer.foot');
+    const footRect = foot && visibleRect(foot, vw, vh);
+    if (footRect) layers.push({ el: foot, rect: footRect });
     const drawn = await Promise.all(layers.map(({ el, rect }) => render(el, rect, pixelRatio, fonts)));
     drawn.forEach((img, i) => {
       if (!img) return;

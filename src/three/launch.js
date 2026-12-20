@@ -23,13 +23,15 @@ export const loadExperience = () => (experience ||= import('./Experience.jsx').c
 export const loadSnapshot = () => (snapshot ||= import('./snapshot.js').catch((error) => { snapshot = null; throw error; }));
 
 /* Hover, focus or touch on the button: start downloading, nothing renders yet.
-   The models and the GPU check start alongside the code instead of after it. */
+   The models start alongside the code. The GPU check waits for the click
+   (View3DHost starts it): it makes a WebGL context, and on some drivers that
+   stalls the page's own drawing a while later, which someone who only hovered
+   and kept scrolling the home page shouldn't pay for. */
 export function prefetch3D() {
   if (!supportsWebGL2()) return;
   loadSnapshot().then((m) => m.warmFonts()).catch(() => {});
   loadExperience().catch(() => {});
   preloadModels();
-  detectTier();
 }
 
 let preloaded = false;

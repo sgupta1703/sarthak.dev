@@ -41,6 +41,7 @@ try {
   const after = fetched.filter((f) => DESK.test(f));
   console.log('desk chunks after hover:', after.join(' ') || 'none');
   assert.ok(after.some((f) => /\/Experience[^/]*\.js$/.test(f)), 'Hover must prefetch the desk');
+  assert.ok(!after.some((f) => /detect-gpu/.test(f)), 'The GPU check waits for the click');
   console.log('PASS desk code and assets load only after intent');
 } finally {
   await browser.close();

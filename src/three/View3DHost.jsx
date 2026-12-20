@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { deskUrl, loadExperience, loadSnapshot, pageUrl, prefetch3D, readDeskUrl, supportsWebGL2 } from './launch';
+import { deskUrl, detectTier, loadExperience, loadSnapshot, pageUrl, prefetch3D, readDeskUrl, supportsWebGL2 } from './launch';
 import { toast } from '../site/actions';
 import './view3d.css';
 
@@ -11,7 +11,16 @@ const DISPOSE_AFTER = 45000;
 const LOAD_TIMEOUT = 25000;
 const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// The page can still scroll unseen under the desk (wheel, arrow keys), so it's
+// put back before anyone sees it again.
+let heldScroll = null;
+function restoreScroll() {
+  if (heldScroll !== null && window.scrollY !== heldScroll) window.scrollTo({ top: heldScroll, behavior: 'instant' });
+}
+
 function uncoverPage() {
+  restoreScroll();
+  heldScroll = null;
   document.getElementById('root')?.removeAttribute('inert');
   document.documentElement.classList.remove('is-3d');
 }
@@ -52,8 +61,10 @@ export default function View3DHost() {
     const reduced = prefersReduced();
     const morph = !direct && !reduced;
     setBoot(morph ? 'pill' : 'screen');
-    // Deep links and clicks that came without a hover start everything here.
+    // Deep links and clicks that came without a hover start everything here,
+    // and the GPU check always starts here.
     prefetch3D();
+    detectTier();
     let timer;
     try {
       const [, shot] = await Promise.race([
@@ -153,12 +164,13 @@ export default function View3DHost() {
 
   const bridge = useMemo(() => ({
     cover() {
+      heldScroll = window.scrollY;
       document.documentElement.classList.add('is-3d');
       document.getElementById('root')?.setAttribute('inert', '');
       setBoot(null);
     },
     uncover: uncoverPage,
-    snapshot: () => loadSnapshot().then((m) => m.snapshot()),
+    snapshot: () => loadSnapshot().then((m) => { restoreScroll(); return m.snapshot(); }),
     setFocus(id) {
       if (isOpen.current) window.history.replaceState(window.history.state, '', deskUrl(id));
     },
