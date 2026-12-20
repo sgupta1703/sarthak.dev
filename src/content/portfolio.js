@@ -23,7 +23,6 @@ export const PROFILE = {
 export const EDUCATION = {
   school: 'University of Florida',
   degree: 'B.S./M.S. Computer Science',
-  degreeShort: 'B.S./M.S. CS, UF',
   program: 'combined B.S./M.S. Computer Science program',
   minor: 'Economics',
   year: 'junior',

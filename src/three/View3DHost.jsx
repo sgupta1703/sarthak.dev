@@ -1,7 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { deskUrl, loadExperience, loadSnapshot, pageUrl, prefetch3D, readDeskUrl, supportsWebGL2 } from './launch';
-import { stage } from '../site/stage';
 import { toast } from '../site/actions';
 import './view3d.css';
 
@@ -15,8 +14,6 @@ const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)
 function uncoverPage() {
   document.getElementById('root')?.removeAttribute('inert');
   document.documentElement.classList.remove('is-3d');
-  stage.paused = false;
-  window.__lenis?.start();
 }
 
 class Boundary extends Component {
@@ -158,8 +155,6 @@ export default function View3DHost() {
     cover() {
       document.documentElement.classList.add('is-3d');
       document.getElementById('root')?.setAttribute('inert', '');
-      stage.paused = true;
-      window.__lenis?.stop();
       setBoot(null);
     },
     uncover: uncoverPage,

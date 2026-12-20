@@ -70,7 +70,7 @@ for (const [width, height] of sizes) {
     if (args.at) {
       await page.evaluate((target) => {
         const y = document.getElementById(target).getBoundingClientRect().top + window.scrollY;
-        window.__lenis.scrollTo(y, { immediate: true, force: true });
+        window.scrollTo(0, y);
       }, args.at);
       await sleep(1800);
     }
@@ -129,7 +129,7 @@ for (const [width, height] of sizes) {
       await page.evaluate((target) => {
         const el = target === 'top' ? document.body : document.getElementById(target);
         const y = target === 'top' ? 0 : el.getBoundingClientRect().top + window.scrollY;
-        window.__lenis ? window.__lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y);
+        window.scrollTo(0, y);
       }, id);
       await sleep(1600);
       await page.screenshot({ path: join(out, `2d-${tag}-${id}.png`) });

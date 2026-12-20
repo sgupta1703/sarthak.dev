@@ -270,8 +270,6 @@ export function applySound() {
 
 const audible = (s) => s.sound && !document.hidden && (s.phase === 'entering' || s.phase === 'ready');
 
-export const soundReady = () => !!ctx;
-
 /* For the debug handle: the context's state and the current output level (RMS). */
 let analyser = null;
 export function soundLevel() {

@@ -68,8 +68,6 @@ export const POSES = {
   window: { target: [-1.3, 1.5, 0.3], dir: [0.98, -0.04, 0.2], radius: 0.62 },
 };
 
-export const POSE_ORDER = ['monitor', 'clock', 'keyboard', 'phone', 'notebook', 'rolodex', 'laptop', 'books', 'headphones', 'corkboard', 'poster', 'shelf', 'trophy', 'filmreel', 'sticky', 'lamp', 'devboard', 'window'];
-
 /* Lamp joints (radians): base yaw, then each arm's lean from vertical toward
    the desk. The head's angle folds it back so the bulb points down and forward. */
 export const LAMP_POSE = { yaw: 0.62, shoulder: 0.3, elbow: 1.2, head: -2.12 };

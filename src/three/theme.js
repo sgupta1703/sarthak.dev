@@ -10,5 +10,3 @@ export function accentColor() {
   c.setHSL(hsl.h, Math.max(hsl.s, 0.5), Math.max(hsl.l, 0.66));
   return c;
 }
-
-export const accentHex = () => `#${accentColor().getHexString()}`;

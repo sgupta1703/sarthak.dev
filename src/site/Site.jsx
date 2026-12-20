@@ -76,7 +76,7 @@ function Transition({ id, on, children }) {
   );
 }
 
-function Links({ s, go, list = false, with3d = false }) {
+function Links({ s, list = false, with3d = false }) {
   return (
     <ul className={`links${list ? ' list' : ''}`}>
       <li><a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a></li>
@@ -84,7 +84,6 @@ function Links({ s, go, list = false, with3d = false }) {
       <li><a href={PROFILE.linkedin} {...external}>LinkedIn</a></li>
       <li><a href={PROFILE.resume} {...external}>Résumé</a></li>
       {with3d && (s.nav === 'none' || s.pages) && <li><View3DButton /></li>}
-      {go && null}
     </ul>
   );
 }

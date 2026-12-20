@@ -7,9 +7,8 @@
 
    Fixed and sticky layers can't be reproduced by capturing the whole page
    (nothing scrolls inside the clone), so the viewport is rebuilt in paint
-   order instead: background, glow, a fresh frame of the particle cloud,
-   every visible content block at its live position, then the nav. */
-import { stage } from '../site/stage';
+   order instead: background, every visible content block at its live
+   position, then the nav. */
 
 const INHERITED = new Set([
   'color', 'cursor', 'direction', 'font', 'font-family', 'font-feature-settings', 'font-kerning', 'font-optical-sizing',
@@ -190,20 +189,6 @@ function collectBlocks(root, vw, vh) {
   return blocks;
 }
 
-function drawGlow(ctx, vw, vh, accent) {
-  // Mirrors .stage-glow: radial-gradient(50% 50% at 75% 35%, accent 5%, transparent 70%).
-  ctx.save();
-  ctx.translate(vw * 0.75, vh * 0.35);
-  ctx.scale(vw * 0.5, vh * 0.5);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-  ctx.globalAlpha = 0.05;
-  g.addColorStop(0, accent);
-  g.addColorStop(0.7, 'transparent');
-  ctx.fillStyle = g;
-  ctx.fillRect(-2, -2, 4, 4);
-  ctx.restore();
-}
-
 export async function captureViewport() {
   const html = document.documentElement;
   const vw = html.clientWidth;
@@ -221,11 +206,6 @@ export async function captureViewport() {
     const css = getComputedStyle(html);
     ctx.fillStyle = css.getPropertyValue('--bg').trim() || getComputedStyle(document.body).backgroundColor;
     ctx.fillRect(0, 0, vw, vh);
-    drawGlow(ctx, vw, vh, css.getPropertyValue('--accent').trim() || '#888');
-
-    // Read the WebGL frame in the same task it's drawn.
-    const particles = stage.capture?.();
-    if (particles) ctx.drawImage(particles, 0, 0, vw, vh);
 
     const fonts = await warmFonts();
     const layers = [];
@@ -249,13 +229,11 @@ export async function captureViewport() {
 
 /* A stand-in for when capture fails or takes too long. */
 export function fallbackSnapshot() {
-  const dark = document.documentElement.dataset.themeMode !== 'light';
-  const src = dark ? '/3d/site-snapshot.webp' : '/3d/site-snapshot-light.webp';
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve({ image: img, width: img.naturalWidth, height: img.naturalHeight, pixelRatio: 1, fallback: true });
     img.onerror = reject;
-    img.src = src;
+    img.src = '/3d/site-snapshot.webp';
   });
 }
 

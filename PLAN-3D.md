@@ -41,7 +41,6 @@ what the repo audit found, the decisions taken, and how the work is laid out.
 ```
 src/content/portfolio.js   content: one source of truth (2D, desk, terminal, JARVIS, API)
 src/content/desk.js        desk objects ↔ content; allowlists for `open` and the guide's tools
-src/site/stage.js          pause/capture handles the desk uses (only `paused` is set now; the page has no canvas to capture)
 
 src/three/                 main bundle: launch.js, View3DButton.jsx, View3DHost.jsx, view3d.css
   snapshot.js              lazy: viewport capture for the morph
@@ -80,7 +79,7 @@ switched to the terminal.
 
 | Risk | Mitigation |
 |---|---|
-| Capture fidelity on Safari (foreignObject taint, fonts) | Taint check after drawing; `public/3d/site-snapshot*.webp` fallback; 3.5s timeout |
+| Capture fidelity on Safari (foreignObject taint, fonts) | Taint check after drawing; `public/3d/site-snapshot.webp` fallback; 3.5s timeout |
 | Draw calls with many procedural props | Merged static geometry per material, instanced keys/books, one shadow caster |
 | Mobile GPUs | detect-gpu tiers + PerformanceMonitor; low tier drops post, volumetrics and rain refraction |
 | Free LLM quota / outages | Offline engine answers from the same content; endpoint failures fall back silently |

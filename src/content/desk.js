@@ -28,8 +28,6 @@ export const DESK_OBJECTS = [
   { id: 'window', name: 'Window', opens: { kind: 'window' }, aliases: ['rain', 'outside', 'city', 'sky'] },
 ];
 
-export const DESK_OBJECT_IDS = DESK_OBJECTS.map((o) => o.id);
-
 /* The object that holds a piece of content, so `open qualcomm` or a JARVIS
    answer about Lingua can fly the camera to the right place. */
 export function objectForContent(kind, id) {

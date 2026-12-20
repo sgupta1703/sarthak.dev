@@ -1,5 +1,5 @@
 import {
-  IcosahedronGeometry, BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, Group, LatheGeometry, Mesh,
+  IcosahedronGeometry, BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, LatheGeometry, Mesh,
   Shape, ExtrudeGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, SphereGeometry, PlaneGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -41,20 +41,6 @@ export function slab(w, h, depth, r, bevel = 0) {
 export function tube(points, radius, tubular = 48, radial = 8) {
   const curve = new CatmullRomCurve3(points.map((p) => (p.isVector3 ? p : new Vector3(...p))), false, 'catmullrom', 0.5);
   return new TubeGeometry(curve, tubular, radius, radial, false);
-}
-
-/* Points for a cable hanging between a and b, drooping by `droop` meters. */
-export function sag(a, b, droop = 0.08, n = 8, floor = -Infinity) {
-  const A = new Vector3(...a);
-  const B = new Vector3(...b);
-  const out = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const p = A.clone().lerp(B, t);
-    p.y = Math.max(floor, p.y - Math.sin(Math.PI * t) * droop);
-    out.push(p);
-  }
-  return out;
 }
 
 /* Place geometry with a material: part(group, geo, mat, [x,y,z], [rx,ry,rz], scale). */
@@ -120,5 +106,3 @@ export function crumpledPaper(radius = 0.03, seed = 1) {
   g.computeVertexNormals();
   return g;
 }
-
-export const EMPTY = new BufferGeometry();
