@@ -16,7 +16,9 @@
 
 /* ─── Base ─────────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
+/* The page scrolls without showing a scrollbar, and never sideways. */
+html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; scrollbar-width: none; overflow-x: clip; }
+html::-webkit-scrollbar { display: none; }
 body {
   background: var(--bg);
   color: var(--text);

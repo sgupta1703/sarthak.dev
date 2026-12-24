@@ -11,6 +11,8 @@ const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gp
 
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(url, { waitUntil: 'networkidle' });
+// Past the loading screen, and until the sun has come round.
+await page.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
 await page.waitForTimeout(3500);
 const png = await page.screenshot();
 const webp = await page.evaluate(async (data) => {

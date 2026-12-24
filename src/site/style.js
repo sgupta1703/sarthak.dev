@@ -70,6 +70,7 @@ const fontStack = (key) => (FONTS[key] || FONTS.system).stack;
    transitions and link hover motion */
 const withDefaults = (presets) => Object.fromEntries(Object.entries(presets).map(([k, p]) => [k, { ...p, pages: p.pages ?? 0, anim: p.anim ?? 0 }]));
 export const PRESETS = withDefaults({
+  studio: { p: 'studio', fb: 'geist', fh: 'fraunces', fm: 'geist-mono', mono: 'none', bs: 16, lh: 1.6, nsz: 1.5, nw: 600, hst: 'normal', hsz: 1.375, hw: 500, hls: -1, esz: 1.375, ew: 500, mw: 44, top: 5, sg: 3.25, eg: 1.5, pg: 0.25, dates: 'below', dw: 7, nav: 'none', rules: 0, intro: 'line', detail: 'line', bul: 'none', emph: 0, stack: 1, edu: 1, awd: 1, skl: 1, ftr: 1, bg: 'fbf7ef', tx: '10213a', mu: '55627a', ac: 'c24e10', ln: 'e6decf', ul: 'under', cl: 'row', pages: 1, anim: 1 },
   mutex: { p: 'mutex', fb: 'libre-caslon', fh: 'same', fm: 'courier', mono: 'none', bs: 16, lh: 1.625, nsz: 1.5, nw: 400, hst: 'normal', hsz: 1.125, hw: 400, hls: -2, esz: 1.125, ew: 400, mw: 42, top: 5, sg: 3, eg: 1.5, pg: 0.25, dates: 'below', dw: 7, nav: 'none', rules: 0, intro: 'line', detail: 'line', bul: 'none', emph: 0, stack: 1, edu: 1, awd: 1, skl: 1, ftr: 1, bg: 'ffffff', tx: '000000', mu: '000000', ac: '000000', ln: 'e5e5e5', ul: 'under', cl: 'row', pages: 1, anim: 1 },
   index: { p: 'index', fb: 'system', fh: 'same', fm: 'courier', mono: 'none', bs: 16, lh: 1.5, nsz: 1, nw: 700, hst: 'normal', hsz: 1, hw: 700, hls: 0, esz: 1, ew: 400, mw: 40, top: 3, sg: 2, eg: 0.35, pg: 0.1, dates: 'inline', dw: 7, nav: 'none', rules: 0, intro: 'line', detail: 'title', bul: 'none', emph: 0, stack: 0, edu: 1, awd: 1, skl: 0, ftr: 0, bg: 'ffffff', tx: '000000', mu: '555555', ac: '0000ee', ln: 'dddddd', ul: 'accent', cl: 'row' },
   grotesk: { p: 'grotesk', fb: 'instrument-sans', fh: 'same', fm: 'geist-mono', mono: 'dates', bs: 15, lh: 1.65, nsz: 1.05, nw: 600, hst: 'muted', hsz: 1, hw: 500, hls: 0, esz: 1, ew: 500, mw: 36, top: 5, sg: 3.5, eg: 1.25, pg: 0.25, dates: 'col', dw: 9.5, nav: 'bar', rules: 0, intro: 'short', detail: 'line', bul: 'none', emph: 0, stack: 0, edu: 1, awd: 1, skl: 1, ftr: 1, bg: 'ffffff', tx: '171717', mu: '737373', ac: '171717', ln: 'e8e8e8', ul: 'under', cl: 'row' },
@@ -79,6 +80,7 @@ export const PRESETS = withDefaults({
   garamond: { p: 'garamond', fb: 'eb-garamond', fh: 'same', fm: 'plex-mono', mono: 'none', bs: 18, lh: 1.5, nsz: 1.3, nw: 500, hst: 'italic', hsz: 1.2, hw: 400, hls: 0, esz: 1.05, ew: 500, mw: 38, top: 5, sg: 3.5, eg: 1.25, pg: 0.2, dates: 'inline', dw: 7, nav: 'stack', rules: 0, intro: 'short', detail: 'line', bul: 'none', emph: 0, stack: 0, edu: 1, awd: 1, skl: 1, ftr: 0, bg: 'fffdf8', tx: '1b1917', mu: '6e6760', ac: '7a1f1f', ln: 'e6e0d6', ul: 'accent', cl: 'row' },
 });
 export const PRESET_LABELS = {
+  studio: 'Studio (paper, navy and orange)',
   mutex: 'Caslon pages (mutex.nyc)', index: 'Index (plain list)', grotesk: 'Grotesk (quiet sans)', paper: 'Paper (serif, cream)',
   terminal: 'Terminal (mono)', ink: 'Ink (dark)', garamond: 'Garamond (classic serif)',
 };
@@ -131,9 +133,11 @@ export function decode(text) {
 }
 
 /* The live look. Paste a Style Lab code here to change it.
-   Chosen 2026-11-04: the mutex preset on a cream ground. The mono font stays
-   Geist Mono because the 3D desk's terminal reads --font-mono too. */
-export const DEFAULT_CODE = 'SG1:p=mutex;fb=libre-caslon;fh=same;fm=geist-mono;mono=none;bs=16;lh=1.625;nsz=1.5;nw=400;hst=normal;hsz=1.125;hw=400;hls=-2;esz=1.125;ew=400;mw=42;top=5;sg=3;eg=1.5;pg=0.25;dates=below;dw=7;nav=none;rules=0;intro=line;detail=line;bul=none;emph=0;stack=1;edu=1;awd=1;skl=1;ftr=1;bg=fcfaf6;tx=000000;mu=000000;ac=000000;ln=e8e4dc;ul=under;cl=row;pages=1;anim=1';
+   Chosen 2026-12-23 with the film: one complementary pair, blue and orange.
+   Navy ink on warm paper here; whole walls of sky blue and orange in the film,
+   whose colors are in src/site/film/film.css and film/*.py. The mono font stays Geist Mono
+   because the 3D desk's terminal reads --font-mono too. */
+export const DEFAULT_CODE = 'SG1:p=studio;fb=geist;fh=fraunces;fm=geist-mono;mono=none;bs=16;lh=1.6;nsz=1.5;nw=600;hst=normal;hsz=1.375;hw=500;hls=-1;esz=1.375;ew=500;mw=44;top=5;sg=3.25;eg=1.5;pg=0.25;dates=below;dw=7;nav=none;rules=0;intro=line;detail=line;bul=none;emph=0;stack=1;edu=1;awd=1;skl=1;ftr=1;bg=fbf7ef;tx=10213a;mu=55627a;ac=c24e10;ln=e6decf;ul=under;cl=row;pages=1;anim=1';
 export const DEFAULT = decode(DEFAULT_CODE) || PRESETS.grotesk;
 
 /* Google Fonts, one stylesheet per family, added only when a family is first

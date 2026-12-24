@@ -15,11 +15,11 @@ Deployed on Vercel with zero config: `dist/` is the static site and
 
 ## The page
 
-Text only, in the manner of mutex.nyc: Libre Caslon Text on a cream ground, a
-short home page of one-line facts, then scenes that play as you scroll
-(below), and work, projects and more pages on the
-hash, with a fade-out and rise-in between pages and underlines that thicken
-on hover. Everything it says comes from
+The home page is a film that plays as you scroll (below); work, projects and more
+are plain text pages on the hash, with a fade-out and rise-in between them and
+underlines that thicken on hover. One complementary pair, blue and orange: whole
+walls of it in the film, navy ink on warm paper everywhere else, set in Fraunces
+and Geist. The page never shows a scrollbar. Everything it says comes from
 [`src/content/portfolio.js`](src/content/portfolio.js); the layout is
 `src/site/Site.jsx` and the styles `src/site/site.css`, and both read a
 settings object (fonts, sizes, spacing, where dates sit, how much detail,
@@ -28,45 +28,75 @@ those settings onto `<html>` as CSS variables and data attributes; the desk's
 UI reads `--bg`, `--accent`, `--font-mono` and friends from there, and its
 snapshot looks for `header.nav` and `main.site-main`.
 
-### The scenes
+### The film
 
-The home page is told with one line. Under the opening words it draws itself as
-six small shapes and ends in an arrow pointing down. Scrolling dives into it,
-and it becomes a full-screen scene per job, each showing how that work works: a
-Spanish sentence comes apart into its grammar, a voice message becomes a calendar
-event, 5,000 scraps sort into a directory, a submarine pings the sea floor to
-keep track of itself, a radio wave folds into the dots a receiver sees, noise
-sharpens into a picture. At the end the whole line comes back, in color, with
-names.
+It opens on the name in plaster on a sky-blue wall, with Lingua's quetzal sitting
+on it and a sun that follows the cursor. Then a scene per job, each turning into
+the next: the bird's feathers fill the picture and it flies on into Lingua's; a
+card there turns over and is a Snapdragon chip; a voice message plays, its waveform
+runs into the chip and comes out as words, and the words go into a calendar; the
+chip is cut up into a wall of two hundred screens (VERG); they show one sky, and
+the way into it leads underwater (Machine Intelligence Lab); the submarine's sonar
+rings become a radio's (EdgeAI); a sheet of paper blows past into a storm of them,
+filing itself into a drawer (FCI); and the last card comes back up with the page's
+closing words on its back, and is the page.
 
-The scenes are independent. Which ones appear, in what order, for which job and
-with which of its stats, is `SCENES` in
-[`src/content/portfolio.js`](src/content/portfolio.js). The code is in
-`src/site/scenes/`:
+The pictures are rendered in Blender ahead of time: [`film/`](film/README.md) has
+the scenes and how to render them again. `src/site/film/` plays them:
 
-- `Scenes.jsx`: the sections, each scene's colors (`LOOK`), and the loop that
-  turns the scroll position into a moment of a scene or of the stretch between
-  two, and `live`, the part of each scene where something moves, so no scrolling
-  is spent on the rest. All of it is painted on one 2D canvas behind the page,
-  in the same frame the page scrolls; the words sit in one layer that stays put
-  and fades from scene to scene. Wheel scrolling glides to a stop with Lenis, on
-  this page only. The opening screen repeats the footer links, which are a long
-  way down.
-- `thread.js`: the line. It's always the same number of pieces, so any shape can
-  turn into any other, and `SHAPES` has each scene's small shape.
-- One module per scene, each returning `draw(ctx, view, t)`, with t from 0 to 1,
-  and `count(t)` if its figure counts up. At t = 0 and t = 1, `draw` returns the
-  line the scene starts from and ends on, and the hand-offs follow from that. To
-  add one, write the module, give it a `MAKE` and `LOOK` entry and a shape, and
-  list it in `SCENES`.
+- `player.js` downloads, unpacks and draws the frames. A scene is a short video in
+  AV1, or H.264 for browsers without it, but it's looked up frame by frame with
+  WebCodecs rather than played, so it can follow the scroll either way. The first
+  two scenes come with the page (about 4.5 MB, 2.5 on a phone); the others wait
+  for a scroll and stay two ahead. A film frame covers some eighteen pixels of
+  scrolling, so each scene also has a map of how everything moves from one frame
+  to the next, and the picture on screen is the exact moment in between. Where
+  things move too fast for that, the scene has extra frames, which come last and
+  only where there's memory for them. It draws with WebGL because the opening
+  isn't a frame but its lamps, one picture each, added up live; that's how the
+  sun can move.
+- `Film.jsx` maps the scroll position to a moment of a scene and brings the words
+  in and out. While scrolling, words only change opacity and transform: anything
+  else is painted again, and over a whole screen that costs several frames.
+  The closing words are real text too, carried along with the card by
+  `card.js` from the corners `film/render.py` saves.
+- `timing.js` says how many screens of scrolling each scene gets, and which
+  moments to stop at (below).
+- `framing.js` says how each scene is cropped and how it turns into the next. A
+  scene comes to a stop on its last frame, cropped the way the next one is, and
+  only then gives way, so there are never two of anything.
+- `loading-html.js` and `loading.js` are the loading screen: the name pressed into
+  the wall, filling with plaster as the film arrives. It's put into `index.html`
+  by `vite.config.js`, so it's up before any script, and lines up with the first
+  picture to the pixel (`name.json`, from `film/name.py`). It opens once the first
+  two scenes are in, or after three seconds with the first alone. Visits that
+  start on another page, and reduced motion, don't get one.
+- `manifest.json` is written by `film/pack.py`.
 
-With reduced motion each scene is its finished picture and nothing morphs. The
-Style Lab's previews leave all of this out.
+It aims for the screen's own refresh rate and never less than 60 frames a second,
+and gives things up rather than miss it. `pickVersion` in `player.js` chooses full
+size or small from what the device can decode, its screen, memory, cores and
+connection; a slow download moves the scenes still to come to the small version;
+and `watch` in `Film.jsx` counts late frames while you scroll and, if there are
+many, reads the pictures a quicker way, then lowers their sharpness, then their
+size, then falls back to stills.
+
+Scrolling glides to a stop with Lenis on every page (`src/site/glide.js`), which
+also keeps the one clock everything draws by. On the film it helps along, too: one
+scroll or swipe, however hard, can't run past the next of the moments in `STOPS`
+(`timing.js`), and one that ends just short of it is brought there. Everywhere in
+between, the page stays where it's left.
+
+The words are `SCENES` in `src/content/portfolio.js`, real text over the picture.
+A job without a scene is listed by name after the film. Portrait screens get
+their own film, framed for them. With reduced motion, Data Saver, or no WebCodecs
+or WebGL2, the page shows a still for each scene instead. The Style Lab's previews
+leave all of this out.
 
 ### Style Lab
 
 `/#lab` renders the real page at full width with a control panel on the
-right, in five tabs: Presets (six looks, fourteen approximations of
+right, in five tabs: Presets (seven looks, fourteen approximations of
 well-known minimal personal sites taken from their CSS, and your saved ones,
 all as live thumbnails of the page), Fonts (every face rendered in itself), Layout
 (name, headings, entry titles, dates, spacing, top of page), Content (intro
@@ -102,8 +132,8 @@ monitor is a working terminal, and JARVIS answers questions typed into it.
 - The desk's code and models are fetched on intent (hovering, focusing or
   touching the button) and live in `src/three/`. The GPU check waits for the
   click: on some drivers the WebGL context it makes stalls the page's drawing
-  a while later, and the home page's scenes would show it. Until then the
-  page is React, the content and one stylesheet. The physics
+  a while later, and the home page's film would show it. Until then the
+  page is React, the content, one stylesheet and the film. The physics
   engine is prefetched on toy hover or after the ready desk has been idle;
   Data Saver skips prefetching. Physics starts on a grab or a notepad tear.
 - Without WebGL2 the button doesn't appear.
@@ -159,7 +189,7 @@ Test scripts (Playwright, against `npm run dev` on port 5199:
 | `node scripts/bundle-check.mjs` | after `npm run build`: the page loads no desk code before intent |
 | `node scripts/physics-test.mjs` | grabbing and throwing, paper, easter eggs |
 | `node scripts/sound-test.mjs` | audio unlock, levels of every effect, on/off |
-| `node scripts/scenes-test.mjs` | the home page's line and scenes: it clears the words, each scene plays, each hand-off moves, figures count up, leaving and returning, reduced motion, the way into the desk; `--part scenes` and `--part rest` split it in two to run side by side; `--perf` measures frame times |
+| `node scripts/film-test.mjs` | the home page's film: every scene plays, its words come and go and fit, the message becomes an event, the last words come up on the card, the light follows the pointer, scenes meet without doubling, a flick or a swipe stops at every moment, the picture is as sharp moving as still, leaving and returning, turning the screen, reduced motion, the way into the desk; `--part desktop`, `phone`, `rest`, `stops`, `moving` and `desk` don't depend on each other; `--perf` measures frame times |
 | `node scripts/guide-test.mjs` | the JARVIS handler against a fake Gemini (no server needed) |
 | `node scripts/guide-ui-test.mjs` | asking JARVIS in the terminal |
 | `node scripts/quality-test.mjs` | tiers, hidden-tab pause, dispose and return, `?debug` |

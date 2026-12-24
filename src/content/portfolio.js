@@ -66,16 +66,22 @@ export const HOME = {
   ],
 };
 
-/* The scenes on the home page, in order (src/site/scenes). `scene` is the
-   drawing, `id` the job it's about, `stat` which of that job's stats it
-   shows, and `shows` describes the drawing for anyone who can't see it. */
+/* The film on the home page, after its opening (src/site/film). Each entry is a
+   scene: `id` is the job it's about, `stats` which of that job's stats it shows,
+   and `shows` describes the pictures for anyone who can't see them.
+   `message` is what the voice says in the Qualcomm scene: [text, role], where a
+   role is the part's place in the calendar event it becomes. */
 export const SCENES = [
-  { scene: 'sentence', id: 'lingua', stat: 0, shows: 'The sentence “¿Qué te gustaría comer hoy?” separates into words with their sounds, meanings and grammar, then lines connect each piece to “What would you like to eat today?”' },
-  { scene: 'voice', id: 'qualcomm', shows: 'A voice message turns into text. Lunch, Thursday, noon and the place light up and become a calendar event.' },
-  { scene: 'directory', id: 'fci', stat: 0, shows: 'Five thousand scattered marks line up into a directory, and one opens to show who a food pantry is for, when it is open and what it costs.' },
-  { scene: 'sonar', id: 'mil', stat: 0, shows: 'A small submarine crosses the sea floor, firing four sound beams at it; each echo leaves a dot. As the pings speed up to ten a second, the dashed outline of where it thinks it is stops wandering and stays on top of it.' },
-  { scene: 'signal', id: 'edgeai', shows: 'A radio wave folds into a grid of dots. In simulation each dot lands in its box; on a real radio they scatter and some land in the wrong one.' },
-  { scene: 'frames', id: 'verg', stat: 1, shows: 'Noise sharpens into a picture of hills at dawn, then the view pulls back to a wall of 200 pictures.' },
+  { scene: 'lingua', id: 'lingua', stats: [0, 1], shows: 'Lingua’s quetzal flies in, weaves between cards from the product (a voice recording, a live call, a graded rubric, a corrected sentence) and hovers beside the name. As it leaves, one of the cards spins round, and its back is a Snapdragon chip.' },
+  {
+    scene: 'qualcomm', id: 'qualcomm',
+    message: [['Lunch', 'title'], ['Thursday', 'day'], ['at'], ['noon', 'time'], ['?', 'tight'], ['Let’s'], ['do'], ['the taco place on Fifth', 'place'], ['this'], ['time.']],
+    shows: 'The chip lands on a circuit board. A voice message plays, and its waveform runs down the copper into the chip. The lid lifts off, the bars rise out of the silicon and turn into words, and the words that matter land in a calendar: Thursday, noon, lunch, the taco place on Fifth.',
+  },
+  { scene: 'verg', id: 'verg', stats: [1, 0], shows: 'A wall of two hundred screens, all static. One by one they tune in, some to a classroom of cadets, until together they show a single summer sky with four jets crossing from screen to screen.' },
+  { scene: 'mil', id: 'mil', stats: [0, 1, 2], shows: 'A small orange submarine comes out of blue water and holds over the sand. Four sonar beams reach down from it, and rings spread where they land.' },
+  { scene: 'edgeai', id: 'edgeai', shows: 'Rings of signal spread across a wall from a radio with two antennas. It arrives as a white drawing; a line of light goes up it and leaves the real circuit board behind.' },
+  { scene: 'fci', id: 'fci', stats: [0, 1], shows: 'A storm of flyers, forms and pages circles a blue room and files itself into a wooden drawer of index cards. One card comes back up and turns over; what’s written on its back is how this page ends.' },
 ];
 
 export const CONTACT = {

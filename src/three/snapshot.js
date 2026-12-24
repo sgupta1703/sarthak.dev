@@ -207,10 +207,11 @@ export async function captureViewport() {
     ctx.fillStyle = css.getPropertyValue('--bg').trim() || getComputedStyle(document.body).backgroundColor;
     ctx.fillRect(0, 0, vw, vh);
 
-    // The home page's scenes are drawn behind its text.
-    const thread = document.querySelector('.thread-canvas');
-    const threadRect = thread && visibleRect(thread, vw, vh);
-    if (threadRect) ctx.drawImage(thread, threadRect.left, threadRect.top, threadRect.width, threadRect.height);
+    // The home page's film is drawn behind its text.
+    const film = document.querySelector('.film-view.is-playing .film-canvas');
+    const filmRect = film && visibleRect(film, vw, vh);
+    if (filmRect) window.dispatchEvent(new Event('film:draw'));
+    if (filmRect) ctx.drawImage(film, filmRect.left, filmRect.top, filmRect.width, filmRect.height);
 
     const fonts = await warmFonts();
     const layers = [];

@@ -41,3 +41,9 @@ update.md
 
 # Local session records during `npm run dev`
 .sync-dev.json
+
+# The home page film: downloads, raw renders and Blender itself (film/README.md)
+film/cache/
+
+# Python
+__pycache__/

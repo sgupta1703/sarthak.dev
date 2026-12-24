@@ -3,7 +3,8 @@ import { ABOUT, AWARDS, CERTS, CONTACT, EDUCATION, EXPERIENCE, HOME, PROFILE, PR
 import { DEFAULT, applyStyle, ensureFonts, fontKeys, styleProps } from './style';
 import { Rich } from './components/Text';
 import Toaster from './components/Toaster';
-import Scenes, { Thread } from './scenes/Scenes';
+import Film, { Rest } from './film/Film';
+import { jumpTo, startGlide } from './glide';
 import View3DButton from '../three/View3DButton';
 import View3DHost from '../three/View3DHost';
 import './site.css';
@@ -37,7 +38,7 @@ function PageLink({ to, go, className, children }) {
 /* When `id` changes, the old content stays as a ghost that fades out while
    the new content waits, then rises into place. On first mount the content
    rises in with no pause. */
-function Transition({ id, on, children }) {
+function Transition({ id, on, rise = true, children }) {
   const prev = useRef({ id, children });
   const [ghost, setGhost] = useState(null);
   const ghostRef = useRef(null);
@@ -54,13 +55,14 @@ function Transition({ id, on, children }) {
     const el = liveRef.current;
     const delay = first.current ? 0 : FLY_IN.delay;
     first.current = false;
-    if (!el || !on) return undefined;
+    // The film brings itself in.
+    if (!el || !on || !rise) return undefined;
     const a = el.animate(
       [{ opacity: 0, transform: 'translateY(50px)' }, { opacity: 1, transform: 'translateY(0)' }],
       { ...FLY_IN, delay },
     );
     return () => a.cancel();
-  }, [id, on]);
+  }, [id, on, rise]);
   useEffect(() => {
     if (!ghost) return undefined;
     const el = ghostRef.current;
@@ -159,17 +161,18 @@ function Entry({ s, when, where, title, tag, link, role, line, bullets, stack })
   return <article className="entry">{body}</article>;
 }
 
-/* The short home page of pages mode: groups of one-line facts, then the
-   scenes (not in the lab's previews, which show several copies at once). */
-function Home({ go, scenes }) {
+/* The short home page of pages mode: groups of one-line facts. The live page
+   sets them over the opening of a film and follows it with the rest of the
+   work; the lab's previews, which show several copies at once, are the lines
+   alone. */
+function Home({ go, film }) {
   const groups = [[]];
   for (const line of HOME.lines) {
     if (line === null) groups.push([]);
     else groups[groups.length - 1].push(line);
   }
-  return (
-    <>
-    <section className="home" aria-label="Introduction">
+  const lines = (
+    <div className="home">
       {groups.map((group, i) => (
         <div className="home-group" key={i}>
           {group.map((line, j) => (
@@ -184,12 +187,12 @@ function Home({ go, scenes }) {
           ))}
         </div>
       ))}
-      {/* The footer is a long way down once there are scenes. */}
-      {scenes && <Elsewhere className="home-links" />}
-    </section>
-    {scenes && <Scenes go={go} PageLink={PageLink} />}
-    </>
+      {/* The footer is a long way down once there's a film. */}
+      {film && <Elsewhere className="home-links" />}
+    </div>
   );
+  if (!film) return <section aria-label="Introduction">{lines}</section>;
+  return <><Film intro={lines} go={go} PageLink={PageLink} /><Rest /></>;
 }
 
 export default function Site({ settings = DEFAULT, preview = false }) {
@@ -211,9 +214,10 @@ export default function Site({ settings = DEFAULT, preview = false }) {
   const route = pages ? (preview ? local : hash) : '';
   // In a preview the route lives in memory; on the real page the hash is the route.
   const go = preview ? (to) => (e) => { e.preventDefault(); setLocal(to); } : () => undefined;
-  useEffect(() => { if (pages && !preview) window.scrollTo(0, 0); }, [route, pages, preview]);
+  useEffect(() => (preview ? undefined : startGlide()), [preview]);
+  useEffect(() => { if (pages && !preview) jumpTo(0); }, [route, pages, preview]);
 
-  const scenes = pages && !preview && route === '';
+  const film = pages && !preview && route === '';
 
   const bare = preview || pages;
   const showIntro = !pages && (s.nav === 'none' || s.intro !== 'none');
@@ -296,17 +300,19 @@ export default function Site({ settings = DEFAULT, preview = false }) {
   } else if (route === 'work') page = <Section id="work" title="" bare>{work}</Section>;
   else if (route === 'projects') page = <Section id="projects" title="" bare>{projects}</Section>;
   else if (route === 'more') page = more;
-  else page = <Home go={go} scenes={scenes} />;
+  else page = <Home go={go} film={film} />;
 
   return (
-    <div className="site" id={preview ? undefined : 'top'} style={{ ...vars, colorScheme: dark ? 'dark' : 'light' }} {...data} data-scenes={scenes ? '' : undefined}>
-      {scenes && <Thread />}
+    <div className="site" id={preview ? undefined : 'top'} style={{ ...vars, colorScheme: dark ? 'dark' : 'light' }} {...data} data-film={film ? '' : undefined}>
       <div className="col">
         {pages ? (
           <header className="nav nav-pages">
             <h1 className="sr-only">{PROFILE.name}</h1>
-            <PageLink to="" go={go} className="name">{PROFILE.name}</PageLink>
-            {route === '' ? <p className="loc">{PROFILE.location}</p> : (
+            <div className="who">
+              <PageLink to="" go={go} className="name">{PROFILE.name}</PageLink>
+              {route === '' && <p className="loc">{PROFILE.location}</p>}
+            </div>
+            {(film || route !== '') && (
               <nav className="links" aria-label="Pages">
                 {PAGES.map((p) => <PageLink key={p} to={p} go={go} className={p === route ? 'on' : ''}>{PAGE_LABELS[p]}</PageLink>)}
               </nav>
@@ -326,7 +332,7 @@ export default function Site({ settings = DEFAULT, preview = false }) {
           </header>
         )}
         <main className="site-main">
-          <Transition id={route} on={anim}>{page}</Transition>
+          <Transition id={route} on={anim} rise={!film}>{page}</Transition>
         </main>
         {(pages || !!s.ftr) && (
           <footer className="foot">

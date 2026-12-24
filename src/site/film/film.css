@@ -1,0 +1,179 @@
+/* ─── The film on the home page (Film.jsx) ─────────────────────────────────
+   One complementary pair, blue and orange, a whole wall at a time. The words
+   take whatever ink reads on the scene behind them: navy on the painted walls
+   and the paper, white over the circuit board. */
+.site[data-film] { --ink: #0d2040; --edge: clamp(1.25rem, 4.6vw, 5.5rem); --shade: 7 32 86; padding: 0; }
+.site[data-film]:is([data-scene="qualcomm"], [data-scene="close"], [data-scene="mil"]) { --ink: #ffffff; }
+.site[data-film] .col { max-width: none; display: block; }
+.site[data-film] .site-main, .site[data-film] .page { display: block; }
+
+/* The name and the pages ride along at the top. */
+.site[data-film] .nav { position: sticky; top: 0; z-index: 5; height: 4.5rem; margin-bottom: -4.5rem; padding-inline: var(--edge); display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; pointer-events: none; font-size: 0.9375rem; }
+.site[data-film] .nav > * { pointer-events: auto; }
+.site[data-film] .nav { color: var(--ink); transition: color 0.4s; }
+.site[data-film] .nav::before { content: ''; position: absolute; inset: 0 0 -1.5rem; z-index: -1; background: linear-gradient(var(--bg) 60%, transparent); opacity: 0; transition: opacity 0.4s; }
+.site[data-film][data-scene="after"] .nav::before { opacity: 1; }
+.site[data-film] .nav .who { display: grid; }
+.site[data-film] .nav .who > * { grid-area: 1 / 1; align-self: center; transition: opacity 0.5s, transform 0.5s var(--ease); white-space: nowrap; }
+.site[data-film] .nav .name { font-size: 1.0625rem; letter-spacing: -0.01em; color: inherit; }
+.site[data-film] .nav .loc { font-size: inherit; letter-spacing: 0; color: inherit; }
+.site[data-film]:is([data-past="0"], :not([data-past])) .nav .name:not(:focus-visible) { opacity: 0; transform: translateY(0.5rem); pointer-events: none; }
+.site[data-film]:not([data-past="0"])[data-past] .nav .loc { opacity: 0; transform: translateY(-0.5rem); }
+.site[data-film] .nav .links { flex-wrap: nowrap; font-size: inherit; color: inherit; }
+
+.film { height: calc((var(--long) + 1) * 100vh); height: calc((var(--long) + 1) * 100svh); }
+.film-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
+/* As tall as a phone's screen gets, so no strip shows under it when the
+   address bar slides away. */
+.film-view { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; }
+.film-view img, .film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.film-view img { object-fit: cover; object-position: 5% 50%; animation: film-up 1.2s 0.1s both; }
+.film[data-shape="tall"] .film-view img { object-position: 50% 24%; }
+.film-canvas { opacity: 0; transition: opacity 0.6s; }
+.film-view.is-playing .film-canvas { opacity: 1; }
+/* Behind the loading screen (loading.js) there's no need to come up gently, and
+   the words wait until it has gone. */
+.is-loading, .is-braking { overflow: hidden; }
+.is-loading .film-view img { animation: none; }
+.is-loading .film-canvas { transition: none; }
+.is-arriving :is(.film-intro > *, .site[data-film] .nav, .film-hint) { animation: film-up 0.9s 0.3s backwards; }
+.is-arriving .film-intro > * { animation: film-rise 1.1s 0.5s backwards var(--ease); }
+@keyframes film-rise { from { opacity: 0; translate: 0 1.5rem; } }
+@keyframes film-up { from { opacity: 0; } }
+
+/* Things pass behind the top bar, so the top of each picture is washed with the
+   scene's own colour: not a bar, just less going on up there. */
+.film-stage::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 8.5rem; background: linear-gradient(rgb(var(--wash) / 0.86), rgb(var(--wash) / 0.6) 42%, transparent); opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+.site:is([data-scene="lingua"], [data-scene="qualcomm"], [data-scene="verg"], [data-scene="mil"], [data-scene="edgeai"], [data-scene="fci"]) .film-stage::before { opacity: 1; }
+.site[data-scene="lingua"] { --wash: 250 142 74; }
+.site[data-scene="qualcomm"] { --wash: 7 32 86; }
+.site[data-scene="verg"] { --wash: 255 190 152; }
+.site[data-scene="mil"] { --wash: 16 118 172; }
+.site[data-scene="edgeai"] { --wash: 250 236 214; }
+.site[data-scene="fci"] { --wash: 84 160 228; }
+
+/* ─── Words over the picture ───────────────────────────────────────────── */
+.film-words { position: absolute; z-index: 1; pointer-events: none; will-change: opacity, transform; }
+.film-words.is-on { pointer-events: auto; }
+/* Lit circuitry is busy, so it deepens to blue toward the edge the words are on.
+   Painted walls are plain where the words go, and need nothing. */
+/* Layers of their own: the words over them move, and these needn't be painted again for it. */
+.film-caption:is([data-words="qualcomm"], [data-words="edgeai"])::before { content: ''; position: absolute; z-index: -1; pointer-events: none; will-change: transform; }
+.film-caption[data-words="qualcomm"]::before { left: calc(-1 * var(--edge)); width: 100vw; bottom: calc(-1 * clamp(1.75rem, 9vh, 6rem)); height: calc(100% + 15rem); background: linear-gradient(to top, rgb(var(--shade) / 0.95), rgb(var(--shade) / 0.82) 45%, rgb(var(--shade) / 0.42) 72%, transparent); }
+/* The message's shade is a layer of its own, painted once and faded. */
+.film-shade { position: absolute; pointer-events: none; opacity: 0; will-change: opacity; }
+.film-shade-said { inset: auto 0 0; height: min(24rem, 62%); background: linear-gradient(to top, rgb(var(--shade) / 0.9), rgb(var(--shade) / 0.6) 48%, transparent); }
+
+.film-intro { color: var(--ink); right: var(--edge); bottom: clamp(1.5rem, 7vh, 5rem); width: min(24rem, 27vw); font-size: clamp(0.875rem, 0.62rem + 0.46vw, 1.25rem); line-height: 1.55; }
+.site[data-film] .film-intro .home { gap: 1.1rem; max-width: none; }
+.site[data-film] .film-intro .home-links { margin-top: 0.4rem; gap: 0.2rem 1rem; font-size: 0.94em; color: inherit; }
+.site[data-film] .film-intro .home-links a, .site[data-film] .film-intro .home-links .view3d { text-decoration: none; }
+.site[data-film] .film-intro .home-links a:hover, .site[data-film] .film-intro .home-links .view3d:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+.film-caption { color: #0d2040; left: var(--edge); bottom: clamp(1.75rem, 8vh, 5.5rem); width: min(35rem, 44vw); opacity: 0; }
+.film-caption:is([data-words="qualcomm"], [data-words="mil"]), .film-message { color: #ffffff; }
+/* Lingua's name fills the middle of its picture, so its words run wide and low. */
+.film-caption[data-words="lingua"] { width: min(44rem, 52vw); bottom: clamp(1.25rem, 5.5vh, 4rem); }
+.site .film-caption[data-words="lingua"] h2 { font-size: clamp(1.75rem, 0.95rem + 2vw, 2.875rem); }
+.film-caption[data-words="lingua"] .film-stats { margin-top: 1rem; }
+/* The wall of screens leaves the foot of its picture free, too. */
+.film-caption[data-words="verg"] { width: min(44rem, 56vw); bottom: clamp(1.25rem, 5.5vh, 4rem); }
+/* Open water is at the top left, so that's where these go. */
+.film-caption[data-words="mil"] { bottom: auto; top: clamp(6rem, 19vh, 12rem); width: min(37rem, 46vw); }
+.film-caption[data-words="edgeai"] { width: min(39rem, 43vw); bottom: auto; top: 50%; translate: 0 -50%; }
+/* Rings run behind these words; the plaster comes up a little to meet them. */
+.film-caption[data-words="edgeai"]::before { inset: -9rem -8rem -9rem -14rem; background: radial-gradient(closest-side, rgb(250 238 219 / 0.97), rgb(250 238 219 / 0.86) 52%, transparent); }
+.film-caption[data-words="fci"] { width: min(33rem, 42vw); }
+.film-role { opacity: 0.92; font-size: 0.9375rem; margin-bottom: 0.7rem !important; }
+.site .film-role a { color: inherit; }
+.site .film-caption h2 { font-size: clamp(1.875rem, 1rem + 2.35vw, 3.375rem); font-weight: 500; line-height: 1.06; letter-spacing: -0.022em; text-wrap: balance; }
+.word { display: inline-block; overflow: clip; overflow-clip-margin: 0.02em; vertical-align: top; padding: 0 0.04em 0.16em 0; margin: 0 -0.04em -0.16em 0; white-space: pre; }
+.word > span { display: inline-block; }
+.film-stats { display: flex; flex-wrap: wrap; gap: 0.5rem 2.25rem; margin-top: 1.4rem; }
+.film-stats div { display: flex; align-items: baseline; gap: 0.5rem; }
+.film-stats dd { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+.film-stats dt { font-size: 0.9375rem; }
+
+/* ─── The message and the event ────────────────────────────────────────── */
+.film-message { position: absolute; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; font-family: var(--font-display); letter-spacing: -0.015em; }
+.site .film-said { position: absolute; left: var(--edge); bottom: clamp(2rem, 9vh, 6rem); width: min(40rem, 50vw); font-size: clamp(1.375rem, 0.9rem + 1.45vw, 2.25rem); line-height: 1.24; }
+.film-said > span { display: inline-block; opacity: 0; margin-right: 0.26em; white-space: nowrap; }
+.film-said > .tight { margin-left: -0.26em; }
+.film-said > [data-part] { color: #ffc48c; }
+/* A day in a calendar, on paper: the hours, and what's on at noon. */
+.film-event { position: absolute; right: var(--edge); top: 50%; translate: 0 -50%; width: min(27rem, 40vw); display: grid; grid-template-columns: 4rem 1fr; grid-template-rows: 3.2rem 4.6rem 4.6rem 2.2rem; padding: 1.4rem 1.5rem 0; border-radius: 1.25rem; background: #fbf7ef; color: #0d2040; opacity: 0; will-change: opacity, transform; }
+.film-event b { font-weight: inherit; }
+.film-event [data-slot] { display: block; width: max-content; color: transparent; white-space: nowrap; place-self: start; }
+.film-event [data-slot="day"] { grid-column: 1 / -1; font-size: 1.75rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
+.film-hour { grid-column: 1; position: relative; font-size: 1rem; letter-spacing: -0.005em; line-height: 1; color: rgb(13 32 64 / 0.62); }
+.film-hour::after { content: ''; position: absolute; left: 4rem; top: 0.45rem; width: min(20rem, 40vw - 7rem); height: 1px; background: rgb(13 32 64 / 0.14); }
+.film-booked { grid-area: 3 / 2; position: relative; z-index: 1; margin: 0.45rem 0 -0.4rem; padding: 0.4rem 0.95rem; display: grid; align-content: center; gap: 0.1rem; }
+.film-booked > i { position: absolute; inset: 0; border-radius: 0.6rem; background: #ff914d; transform: scaleY(0); transform-origin: top; will-change: transform; }
+.film-booked [data-slot="title"] { position: relative; font-size: 1.75rem; line-height: 1.1; letter-spacing: -0.02em; font-weight: 500; }
+.film-booked [data-slot="place"] { position: relative; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -0.01em; }
+.flier { position: absolute; z-index: 2; left: 0; top: 0; transform-origin: 0 0; opacity: 0; color: #ffc48c; will-change: transform, opacity; }
+.flier.is-home { color: #0d2040; }
+
+/* A bead of light running down a thread: there's more below. */
+.film-hint { position: absolute; left: 50%; bottom: 0; width: 2px; height: clamp(3.5rem, 11vh, 6.5rem); background: linear-gradient(rgb(255 255 255 / 0), rgb(255 255 255 / 0.5)); overflow: hidden; }
+.film-hint i { position: absolute; inset: 0; background: linear-gradient(transparent, #ffffff 70%, transparent); transform: translateY(-100%); animation: film-bead 2.4s 1.6s cubic-bezier(0.55, 0.1, 0.5, 1) infinite; }
+@keyframes film-bead { 60%, 100% { transform: translateY(100%); } }
+
+/* ─── After the film ───────────────────────────────────────────────────── */
+/* It lies over the film's last screen, which is blank paper by then. */
+.rest { position: relative; z-index: 2; margin-top: -100vh; margin-top: -100svh; min-height: calc(100vh - 4.5rem); min-height: calc(100svh - 4.5rem); display: grid; align-content: center; gap: 4rem; padding: 6rem var(--edge) 2rem; transition: opacity 0.6s; }
+.rest.has-more { margin-top: 0; }
+.film-js:not([data-scene="after"]) .rest { opacity: 0; pointer-events: none; }
+.site[data-film] .foot { position: relative; z-index: 2; }
+.rest ul:hover li:not(:hover) { opacity: 0.38; }
+.rest li { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 15rem); gap: 0.4rem 2.5rem; align-items: baseline; padding-block: clamp(1.1rem, 2.6vh, 1.9rem); border-top: 1px solid var(--line); transition: opacity 0.35s; }
+.rest li:last-child { border-bottom: 1px solid var(--line); }
+.site .rest h2 { font-size: clamp(1.75rem, 1rem + 2.9vw, 4rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.03em; transition: transform 0.5s var(--ease), color 0.35s; }
+.rest-line { font-size: 1.0625rem; }
+.rest-when { color: var(--text-2); font-size: 0.9375rem; }
+@media (hover: hover) { .rest li:hover h2 { transform: translateX(0.75rem); color: var(--accent); } }
+/* The last words, on the back of the last card. */
+.film-end { position: absolute; z-index: 1; inset: 0; height: calc(100% - 4.5rem); display: grid; align-content: center; gap: 1.1rem; padding: 6rem var(--edge) 2rem; color: #0d2040; opacity: 0; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
+.film-end.is-on { pointer-events: auto; }
+.site .film-end h2 { font-size: clamp(2.5rem, 1.1rem + 5.2vw, 6.25rem); font-weight: 500; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; margin-bottom: 0.6rem; }
+.site .film-end p { max-width: 36rem; font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.3125rem); line-height: 1.5; }
+.site[data-film] .foot { padding: 0 var(--edge) 2.5rem; margin-top: 0; }
+
+/* The copy that fades out when you leave home would need a second film. */
+.page-ghost .film, .page-ghost .rest { display: none; }
+
+@media (max-aspect-ratio: 92/100) {
+  .film-intro { left: var(--edge); right: var(--edge); width: auto; font-size: 1rem; bottom: clamp(1.75rem, 7svh, 4rem); }
+  .film-caption, .film-caption[data-words] { right: var(--edge); width: auto; top: auto; translate: none; bottom: clamp(1.75rem, 6svh, 4rem); }
+  .film-caption[data-words="mil"] { color: #0d2040; }
+  .film-caption[data-words="edgeai"]::before { inset: -5rem -3rem -8rem; background: linear-gradient(transparent, rgb(250 238 219 / 0.88) 34%, rgb(250 238 219 / 0.96)); }
+  .film-stats { gap: 1.5rem; }
+  .site .film-said { right: var(--edge); width: auto; font-size: clamp(1.375rem, 6vw, 2.25rem); }
+  .film-event { right: var(--edge); left: var(--edge); width: auto; max-width: 30rem; top: auto; bottom: clamp(1.5rem, 5svh, 4rem); translate: none; }
+  .film-hour::after { width: calc(100vw - 2 * var(--edge) - 7rem); max-width: 23rem; }
+  .film-hint { height: 1.5rem; }
+}
+@media (max-width: 760px) {
+  .rest li { grid-template-columns: minmax(0, 1fr); }
+  .rest-when br { display: none; }
+  .rest-when { display: flex; flex-wrap: wrap; column-gap: 0.75rem; }
+  .site[data-film] .nav .links { gap: 1rem; }
+}
+/* A phone on its side: little height, so the words get smaller and closer. */
+@media (max-height: 480px) and (min-aspect-ratio: 92/100) {
+  .film-intro { font-size: 0.8125rem; line-height: 1.4; bottom: 1rem; width: min(18rem, 34vw); }
+  .site[data-film] .film-intro .home { gap: 0.5rem; }
+  .film-caption, .film-caption[data-words] { bottom: 0.75rem; }
+  .film-caption[data-words="mil"] { bottom: auto; top: 4rem; }
+  .film-caption[data-words="edgeai"] { bottom: auto; }
+  .site .film-caption h2, .site .film-caption[data-words] h2 { font-size: 1.375rem; }
+  .film-stats { margin-top: 0.6rem; }
+  .site .film-said { bottom: 1rem; font-size: 1.25rem; }
+  .film-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-hint i { animation: none; transform: none; opacity: 0.5; }
+  .film-view img { animation: none; }
+  .rest h2, .site[data-film] .nav .who > * { transition: none !important; }
+}
+@media print { .film { height: auto; } .film-stage { position: static; height: auto; } .film-view, .film-message, .film-hint { display: none; } .film-words { position: static; opacity: 1 !important; width: auto; margin-block: 1.5rem; } .rest { margin-top: 0; } }

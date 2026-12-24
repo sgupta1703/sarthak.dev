@@ -1,4 +1,32 @@
-# 3D desk: assets and credits
+# Assets and credits
+
+## The home page's film
+
+Rendered from scenes built in code (`film/`), except:
+
+- **Electronics parts** on the circuit board (capacitors, resistors, inductors,
+  memory, controllers, crystal, antenna connectors) are from Antmicro's
+  [hardware-components](https://github.com/antmicro/hardware-components)
+  library, **Apache License 2.0**, Copyright (c) Antmicro. The boards' layouts,
+  copper and chips are made up.
+- **The sky** on the wall of screens is Poly Haven's
+  [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
+  by Greg Zaal, **CC0 1.0**. The jets are modelled in code and carry no markings.
+  The Air Force's own symbol isn't used: outside organizations and individuals
+  need its [written permission](https://www.trademark.af.mil/Public-Use-Authorization-Requests).
+- **The classroom** on some of those screens is a clip Sarthak made with Google
+  Flow. It's AI-generated; the people in it aren't real.
+- **The submarine** and **radio** are modelled in code, after no particular one.
+- **Lingua's** wordmark, colors, mascot and product cards belong to Lingua. The
+  bird is a sculpture after the mascot's drawing; the cards are photographed
+  from linguaclassroom.com.
+- **Qualcomm** and **Snapdragon** are trademarks of Qualcomm Incorporated. The
+  wordmark on the chip names a past employer; it doesn't mean Qualcomm made or
+  endorses this site, and the chip and its silicon aren't a real product's.
+- **Typefaces**: Fraunces (the name) and Figtree (Lingua's and the chip's
+  lettering), both SIL Open Font License 1.1.
+
+# 3D desk
 
 Almost everything in the 3D desk is built in code (geometry and procedural
 shaders), so it carries no license beyond this repository's. The few
